@@ -1,0 +1,29 @@
+# Local environment and configuration
+.env
+.env.*
+!.env.example
+
+# Frontend dependencies and generated files
+node_modules/
+.next/
+/frontend/out/
+/frontend/next-env.d.ts
+*.tsbuildinfo
+.vercel/
+coverage/
+npm-debug.log*
+
+# Python virtual environments, caches, and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
