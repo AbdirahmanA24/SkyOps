@@ -4,19 +4,20 @@ import { useState } from "react";
 import { FlightForm } from "@/components/flight-form";
 import { useOperations } from "@/components/operations-provider";
 import { FlightStatusBadge } from "@/components/flight-status";
+import { FlightTime } from "@/components/flight-time";
 import { flightStatuses, selectFlights, type DepartureOrder, type Flight, type FlightFields, type FlightStatus } from "@/lib/flights";
 
 const controlClass = "w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
 const columns = ["Flight", "Origin", "Destination", "Aircraft ID", "Departure (UTC)", "Arrival (UTC)", "Status", "Actions"];
 
 export function FlightSchedule() {
-  const { fleet, flights, saveFlight, deleteFlight } = useOperations();
+  const { fleet, flights, projectedFlights, disruptions, saveFlight, deleteFlight } = useOperations();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<FlightStatus | "All">("All");
   const [order, setOrder] = useState<DepartureOrder>("earliest");
   const [editor, setEditor] = useState<Flight | "new" | null>(null);
   const [notice, setNotice] = useState("");
-  const visibleFlights = selectFlights(flights, query, status, order);
+  const visibleFlights = selectFlights(projectedFlights, query, status, order);
 
   function handleSave(fields: FlightFields) {
     const error = saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
@@ -26,7 +27,11 @@ export function FlightSchedule() {
   }
 
   function handleDelete(flight: Flight) {
-    if (!window.confirm(`Delete ${flight.number} from the flight schedule?`)) return;
+    const hasReports = disruptions.some(({ flightId }) => flightId === flight.id);
+    const message = hasReports
+      ? `Delete ${flight.number} and its disruption reports?`
+      : `Delete ${flight.number} from the flight schedule?`;
+    if (!window.confirm(message)) return;
 
     deleteFlight(flight.id);
     if (editor && editor !== "new" && editor.id === flight.id) setEditor(null);
@@ -75,21 +80,30 @@ export function FlightSchedule() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
-                {visibleFlights.map((flight) => (
-                  <tr key={flight.id}>
-                    <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
-                    <td className="px-2">{flight.origin}</td>
-                    <td className="px-2">{flight.destination}</td>
-                    <td className="px-2 font-mono text-xs">{flight.aircraftId}</td>
-                    <td className="px-2"><FlightTime value={flight.departureUtc} /></td>
-                    <td className="px-2"><FlightTime value={flight.arrivalUtc} /></td>
-                    <td className="px-2"><FlightStatusBadge status={flight.status} /></td>
-                    <td className="whitespace-nowrap pr-4 pl-2">
-                      <button type="button" onClick={() => setEditor(flight)} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
-                      <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
-                    </td>
-                  </tr>
-                ))}
+                {visibleFlights.map((flight) => {
+                  const scheduledFlight = flights.find(({ id }) => id === flight.id) ?? flight;
+
+                  return (
+                    <tr key={flight.id}>
+                      <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
+                      <td className="px-2">{flight.origin}</td>
+                      <td className="px-2">{flight.destination}</td>
+                      <td className="px-2 font-mono text-xs">{flight.aircraftId}</td>
+                      <td className="px-2">
+                        <FlightTime value={flight.departureUtc} />
+                        {flight.departureUtc !== scheduledFlight.departureUtc && (
+                          <div className="mt-0.5 text-xs text-slate-400">Scheduled <FlightTime value={scheduledFlight.departureUtc} /></div>
+                        )}
+                      </td>
+                      <td className="px-2"><FlightTime value={flight.arrivalUtc} /></td>
+                      <td className="px-2"><FlightStatusBadge status={flight.status} /></td>
+                      <td className="whitespace-nowrap pr-4 pl-2">
+                        <button type="button" onClick={() => setEditor(scheduledFlight)} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
+                        <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -101,8 +115,4 @@ export function FlightSchedule() {
       </section>
     </>
   );
-}
-
-function FlightTime({ value }: { value: string }) {
-  return <time dateTime={value} className="whitespace-nowrap tabular-nums">{value.slice(0, 16).replace("T", " ")}</time>;
 }

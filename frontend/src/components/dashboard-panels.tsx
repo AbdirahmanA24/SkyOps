@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FlightStatusBadge } from "@/components/flight-status";
-import type { Disruption } from "@/data/operations";
+import type { Disruption } from "@/lib/disruptions";
 import type { Flight } from "@/lib/flights";
 
 interface Metric {
@@ -64,7 +64,7 @@ export function RecentFlights({ flights }: { flights: Flight[] }) {
   );
 }
 
-export function ActiveDisruptions({ disruptions }: { disruptions: Disruption[] }) {
+export function ActiveDisruptions({ disruptions, flights }: { disruptions: Disruption[]; flights: Flight[] }) {
   return (
     <section aria-labelledby="active-disruptions" className="rounded-lg border border-slate-800 bg-[#101c2e]">
       <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-5">
@@ -73,15 +73,20 @@ export function ActiveDisruptions({ disruptions }: { disruptions: Disruption[] }
       </div>
       {disruptions.length ? (
         <ul className="divide-y divide-slate-800">
-          {disruptions.map(({ id, title, airport, detail }) => (
-            <li key={id} className="px-4 py-4 sm:px-5">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <span className="font-mono text-xs text-blue-300">{airport}</span>
-              </div>
-              <p className="mt-1.5 text-sm leading-6 text-slate-400">{detail}</p>
-            </li>
-          ))}
+          {disruptions.map(({ id, flightId, cause, delayMinutes }) => {
+            const flight = flights.find((item) => item.id === flightId);
+            if (!flight) return null;
+
+            return (
+              <li key={id} className="px-4 py-4 sm:px-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-sm font-semibold">{cause}</h3>
+                  <span className="font-mono text-xs text-blue-300">{flight.origin}</span>
+                </div>
+                <p className="mt-1.5 text-sm leading-6 text-slate-400">{flight.number} · {delayMinutes} min delay</p>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="px-4 py-4 text-sm text-slate-400 sm:px-5">There are no active disruptions.</p>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AircraftForm } from "@/components/aircraft-form";
 import { FlightStatusBadge } from "@/components/flight-status";
+import { FlightTime } from "@/components/flight-time";
 import { useOperations } from "@/components/operations-provider";
 import { StatusBadge } from "@/components/status-badge";
 import { aircraftStatuses, assignedFlights, selectAircraft, type Aircraft, type AircraftStatus } from "@/lib/aircraft";
@@ -18,7 +19,7 @@ const statusColors: Record<AircraftStatus, string> = {
 };
 
 export function AircraftManagement() {
-  const { fleet, flights, saveAircraft, deleteAircraft } = useOperations();
+  const { fleet, projectedFlights, saveAircraft, deleteAircraft } = useOperations();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<AircraftStatus | "All">("All");
   const [editor, setEditor] = useState<Aircraft | "new" | null>(null);
@@ -92,7 +93,7 @@ export function AircraftManagement() {
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
                 {visibleAircraft.map((aircraft) => {
-                  const schedule = assignedFlights(flights, aircraft.id);
+                  const schedule = assignedFlights(projectedFlights, aircraft.id);
 
                   return (
                     <tr key={aircraft.id} className="align-top">
@@ -133,9 +134,9 @@ function AssignedSchedule({ schedule }: { schedule: Flight[] }) {
           <li key={flight.id} className="border-l border-slate-700 pl-2">
             <div className="text-xs font-medium text-slate-100">{flight.number} · {flight.origin} → {flight.destination}</div>
             <div className="my-1 text-xs tabular-nums text-slate-400">
-              <time dateTime={flight.departureUtc}>{flight.departureUtc.slice(0, 16).replace("T", " ")} UTC</time>
+              <FlightTime value={flight.departureUtc} />
               <span aria-hidden="true"> → </span>
-              <time dateTime={flight.arrivalUtc}>{flight.arrivalUtc.slice(0, 16).replace("T", " ")} UTC</time>
+              <FlightTime value={flight.arrivalUtc} /> UTC
             </div>
             <FlightStatusBadge status={flight.status} />
           </li>

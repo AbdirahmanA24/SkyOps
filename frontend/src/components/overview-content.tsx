@@ -1,14 +1,13 @@
 "use client";
 
-import { RecentFlights, SummaryMetrics } from "@/components/dashboard-panels";
+import { ActiveDisruptions, RecentFlights, SummaryMetrics } from "@/components/dashboard-panels";
 import { useOperations } from "@/components/operations-provider";
 import { countActiveAircraft } from "@/lib/aircraft";
 import { summarizeFlights } from "@/lib/flights";
-import type { ReactNode } from "react";
 
-export function OverviewContent({ children }: { children: ReactNode }) {
-  const { fleet, flights } = useOperations();
-  const summary = summarizeFlights(flights);
+export function OverviewContent() {
+  const { fleet, flights, projectedFlights, disruptions } = useOperations();
+  const summary = summarizeFlights(projectedFlights);
 
   return (
     <>
@@ -22,7 +21,7 @@ export function OverviewContent({ children }: { children: ReactNode }) {
       />
       <div className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
         <RecentFlights flights={summary.recentFlights} />
-        {children}
+        <ActiveDisruptions disruptions={disruptions.filter(({ status }) => status === "Active")} flights={flights} />
       </div>
     </>
   );

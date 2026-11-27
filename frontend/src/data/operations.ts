@@ -1,13 +1,6 @@
 import type { Aircraft } from "@/lib/aircraft";
+import type { Disruption } from "@/lib/disruptions";
 import type { Flight } from "@/lib/flights";
-
-export interface Disruption {
-  id: string;
-  title: string;
-  airport: string;
-  detail: string;
-  status: "Active" | "Resolved";
-}
 
 export const initialFlights: Flight[] = [
   { id: "sk-418", number: "SK 418", origin: "ORD", destination: "LGA", aircraftId: "AC-201", departureUtc: "2026-11-26T18:40:00.000Z", arrivalUtc: "2026-11-26T20:55:00.000Z", status: "Delayed" },
@@ -30,11 +23,7 @@ export const initialFleet: Aircraft[] = [
   { id: "AC-207", registration: "N207SO", model: "Airbus A320neo", location: "ORD", status: "Maintenance" },
 ];
 
-const disruptions: Disruption[] = [
-  { id: "weather-ord", title: "Weather flow restrictions", airport: "ORD", detail: "Thunderstorms are reducing departure capacity. SK 418 and SK 152 are delayed.", status: "Active" },
-  { id: "maintenance-lax", title: "Aircraft maintenance", airport: "LAX", detail: "SK 509 is awaiting a replacement aircraft.", status: "Active" },
+export const initialDisruptions: Disruption[] = [
+  { id: "DIS-001", flightId: "sk-418", cause: "Weather", delayMinutes: 45, reportedUtc: "2026-11-26T17:50:00.000Z", status: "Active" },
+  { id: "DIS-002", flightId: "sk-509", cause: "Mechanical issues", delayMinutes: 30, reportedUtc: "2026-11-26T16:55:00.000Z", status: "Active" },
 ];
-
-export const dashboard = {
-  activeDisruptions: disruptions.filter(({ status }) => status === "Active"),
-};

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { DisruptionManagement } from "@/components/disruption-management";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Disruptions | SkyOps" };
 
 export default function DisruptionsPage() {
-  return <PlaceholderPage title="Disruptions" description="Disruption monitoring and recovery will appear here." />;
+  return (
+    <>
+      <PageHeader title="Disruptions" />
+      <DisruptionManagement />
+    </>
+  );
 }
