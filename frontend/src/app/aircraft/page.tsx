@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { AircraftManagement } from "@/components/aircraft-management";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Aircraft | SkyOps" };
 
 export default function AircraftPage() {
-  return <PlaceholderPage title="Aircraft" description="Fleet management will appear here." />;
+  return (
+    <>
+      <PageHeader title="Aircraft" />
+      <AircraftManagement />
+    </>
+  );
 }

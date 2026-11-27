@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { OperationsProvider } from "@/components/operations-provider";
 import { Sidebar } from "@/components/sidebar";
+import { initialFleet, initialFlights } from "@/data/operations";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +17,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="min-h-screen md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
           <Sidebar />
           <main className="mx-auto w-full max-w-[96rem] px-4 pb-10 sm:px-6 lg:px-9">
-            {children}
+            <OperationsProvider initialData={{ fleet: initialFleet, flights: initialFlights }}>
+              {children}
+            </OperationsProvider>
           </main>
         </div>
       </body>

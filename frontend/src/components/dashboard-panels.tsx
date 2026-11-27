@@ -1,5 +1,7 @@
 import Link from "next/link";
-import type { Disruption, Flight } from "@/data/operations";
+import { FlightStatusBadge } from "@/components/flight-status";
+import type { Disruption } from "@/data/operations";
+import type { Flight } from "@/lib/flights";
 
 interface Metric {
   label: string;
@@ -44,22 +46,20 @@ export function RecentFlights({ flights }: { flights: Flight[] }) {
           </thead>
           <tbody className="divide-y divide-slate-800">
             {flights.map((flight) => (
-              <tr key={flight.number} className="text-slate-300">
+              <tr key={flight.id} className="text-slate-300">
                 <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
                 <td className="px-2">{flight.origin}</td>
                 <td className="px-2">{flight.destination}</td>
-                <td className="px-2 tabular-nums">{flight.departureUtc}</td>
+                <td className="px-2 tabular-nums">{flight.departureUtc.slice(11, 16)}</td>
                 <td className="pr-4 pl-2">
-                  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium ${flight.status === "Delayed" ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300"}`}>
-                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                    {flight.status}
-                  </span>
+                  <FlightStatusBadge status={flight.status} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {flights.length === 0 && <p className="px-4 py-5 text-sm text-slate-400 sm:px-5">No flights in the schedule.</p>}
     </section>
   );
 }

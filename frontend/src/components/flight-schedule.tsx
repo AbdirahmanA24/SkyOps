@@ -1,0 +1,108 @@
+"use client";
+
+import { useState } from "react";
+import { FlightForm } from "@/components/flight-form";
+import { useOperations } from "@/components/operations-provider";
+import { FlightStatusBadge } from "@/components/flight-status";
+import { flightStatuses, selectFlights, type DepartureOrder, type Flight, type FlightFields, type FlightStatus } from "@/lib/flights";
+
+const controlClass = "w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
+const columns = ["Flight", "Origin", "Destination", "Aircraft ID", "Departure (UTC)", "Arrival (UTC)", "Status", "Actions"];
+
+export function FlightSchedule() {
+  const { fleet, flights, saveFlight, deleteFlight } = useOperations();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<FlightStatus | "All">("All");
+  const [order, setOrder] = useState<DepartureOrder>("earliest");
+  const [editor, setEditor] = useState<Flight | "new" | null>(null);
+  const [notice, setNotice] = useState("");
+  const visibleFlights = selectFlights(flights, query, status, order);
+
+  function handleSave(fields: FlightFields) {
+    const error = saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
+    if (error) return error;
+    setNotice(`${fields.number} saved.`);
+    setEditor(null);
+  }
+
+  function handleDelete(flight: Flight) {
+    if (!window.confirm(`Delete ${flight.number} from the flight schedule?`)) return;
+
+    deleteFlight(flight.id);
+    if (editor && editor !== "new" && editor.id === flight.id) setEditor(null);
+    setNotice(`${flight.number} deleted.`);
+  }
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="flight-schedule" className="font-semibold">Flight schedule</h2>
+        <button type="button" onClick={() => setEditor("new")} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400">
+          Add flight
+        </button>
+      </div>
+      {editor && <FlightForm key={editor === "new" ? "new" : editor.id} flight={editor === "new" ? undefined : editor} fleet={fleet} onSave={handleSave} onCancel={() => setEditor(null)} />}
+      <p role="status" className={notice ? "mb-3 text-sm text-slate-300" : "sr-only"}>{notice}</p>
+      <section aria-labelledby="flight-schedule" className="min-w-0 rounded-lg border border-slate-800 bg-[#101c2e]">
+        <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)] sm:px-5">
+          <label className="grid gap-1.5 text-sm text-slate-300">
+            Search flights
+            <input className={controlClass} type="search" placeholder="Flight number or airport code" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <label className="grid gap-1.5 text-sm text-slate-300">
+            Flight status
+            <select className={controlClass} value={status} onChange={(event) => setStatus(event.target.value as FlightStatus | "All")}>
+              <option value="All">All statuses</option>
+              {flightStatuses.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm text-slate-300">
+            Departure order
+            <select className={controlClass} value={order} onChange={(event) => setOrder(event.target.value as DepartureOrder)}>
+              <option value="earliest">Earliest first</option>
+              <option value="latest">Latest first</option>
+            </select>
+          </label>
+        </div>
+        {visibleFlights.length ? (
+          <div className="overflow-x-auto" role="region" aria-labelledby="flight-schedule" tabIndex={0}>
+            <table className="w-full min-w-[50rem] text-left text-sm" aria-labelledby="flight-schedule">
+              <thead className="border-y border-slate-800 bg-[#0d1727] text-xs text-slate-400">
+                <tr>
+                  {columns.map((label) => (
+                    <th key={label} scope="col" className="px-2 py-3 font-medium first:pl-4 last:pr-4 sm:first:pl-5">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800 text-slate-300">
+                {visibleFlights.map((flight) => (
+                  <tr key={flight.id}>
+                    <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
+                    <td className="px-2">{flight.origin}</td>
+                    <td className="px-2">{flight.destination}</td>
+                    <td className="px-2 font-mono text-xs">{flight.aircraftId}</td>
+                    <td className="px-2"><FlightTime value={flight.departureUtc} /></td>
+                    <td className="px-2"><FlightTime value={flight.arrivalUtc} /></td>
+                    <td className="px-2"><FlightStatusBadge status={flight.status} /></td>
+                    <td className="whitespace-nowrap pr-4 pl-2">
+                      <button type="button" onClick={() => setEditor(flight)} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
+                      <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="border-t border-slate-800 px-4 py-6 text-sm text-slate-400 sm:px-5">
+            {flights.length ? "No flights match your search and filters." : "No flights in the schedule. Add a flight to get started."}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}
+
+function FlightTime({ value }: { value: string }) {
+  return <time dateTime={value} className="whitespace-nowrap tabular-nums">{value.slice(0, 16).replace("T", " ")}</time>;
+}
