@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+/backend/.secrets/
 
 # Frontend dependencies and generated files
 node_modules/
@@ -16,11 +17,14 @@ npm-debug.log*
 # Python virtual environments, caches, and build output
 .venv/
 venv/
+.tox/
+.nox/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 .coverage
 .coverage.*
 htmlcov/

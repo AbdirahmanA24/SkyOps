@@ -1,0 +1,51 @@
+import asyncio
+
+import httpx
+import pytest
+
+from app.main import app
+
+
+def request(method: str, path: str, headers: dict[str, str] | None = None):
+    async def send():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.request(method, path, headers=headers)
+
+    return asyncio.run(send())
+
+
+def test_health():
+    response = request("GET", "/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_swagger_and_openapi():
+    assert request("GET", "/docs").status_code == 200
+    assert "get" in request("GET", "/openapi.json").json()["paths"]["/health"]
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+def test_local_cors_preflight(origin):
+    response = request(
+        "OPTIONS", "/health",
+        headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_unlisted_origin_is_rejected():
+    response = request(
+        "OPTIONS", "/health",
+        headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
