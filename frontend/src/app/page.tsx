@@ -21,11 +21,11 @@ export const metadata: Metadata = {
     title,
     description,
     images: [{
-      url: "/images/skyops-social.jpg",
+      url: "/images/skyops-social-v2.jpg",
       width: 1200,
       height: 630,
       type: "image/jpeg",
-      alt: "A passenger jet flying above snowy mountains.",
+      alt: "The SkyOps logo and wordmark beside a passenger jet flying above snowy mountains.",
     }],
   },
 };
