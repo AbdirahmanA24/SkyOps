@@ -1,0 +1,13 @@
+**
+!requirements.txt
+!app/
+!app/**
+!migrations/
+!migrations/**
+!alembic.ini
+!seed.py
+!recalculate_schedule.py
+
+**/.env*
+**/__pycache__/
+**/*.pyc

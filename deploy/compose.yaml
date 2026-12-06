@@ -1,0 +1,42 @@
+services:
+  api:
+    build: ../backend
+    env_file:
+      - path: ${SKYOPS_BACKEND_ENV_FILE:-/etc/skyops/backend.env}
+        format: raw
+    environment:
+      SKYOPS_ENV: production
+      # Only the unpublished Compose network can reach Uvicorn.
+      FORWARDED_ALLOW_IPS: "*"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: bind
+        source: ${SKYOPS_DB_CA_FILE:-/etc/skyops/supabase-ca.crt}
+        target: /run/skyops/supabase-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      SKYOPS_API_DOMAIN: ${SKYOPS_API_DOMAIN:?Set the public API hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

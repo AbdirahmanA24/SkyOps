@@ -1,0 +1,4 @@
+{$SKYOPS_API_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:8000
+}

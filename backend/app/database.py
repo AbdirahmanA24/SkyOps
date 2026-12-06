@@ -23,8 +23,12 @@ def load_settings() -> None:
 @lru_cache
 def get_engine():
     load_settings()
+    return create_database_engine(os.environ.get("DATABASE_URL", ""))
+
+
+def create_database_engine(database_url: str):
     try:
-        url = make_url(os.environ.get("DATABASE_URL", ""))
+        url = make_url(database_url)
     except (ArgumentError, ValueError):
         raise DatabaseConfigurationError(
             "Set DATABASE_URL to a valid PostgreSQL URL."

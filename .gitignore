@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 /backend/.secrets/
+/backend/production.env
+/frontend/production.env
 
 # Frontend dependencies and generated files
 node_modules/

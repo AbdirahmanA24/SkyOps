@@ -8,20 +8,29 @@ from sqlalchemy.orm import Session
 from test_health import request
 
 from app.auth import require_operator
-from app.database import get_engine, get_session
+from app.database import create_database_engine, get_session
 from app.main import app
 from app.models import Aircraft, Disruption, Flight
 from seed import seed
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("SKYOPS_TEST_DATABASE") != "1",
-    reason="Set SKYOPS_TEST_DATABASE=1 to run rollback-only PostgreSQL tests.",
+    not os.environ.get("TEST_DATABASE_URL"),
+    reason="Set TEST_DATABASE_URL to an isolated PostgreSQL database with migrations applied.",
 )
 
 
+@pytest.fixture(scope="module")
+def test_engine():
+    engine = create_database_engine(os.environ["TEST_DATABASE_URL"])
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
 @pytest.fixture
-def connection():
-    with get_engine().connect() as connection, connection.begin() as transaction:
+def connection(test_engine):
+    with test_engine.connect() as connection, connection.begin() as transaction:
         assert connection.scalar(text("SELECT 1")) == 1
 
         def session_override():

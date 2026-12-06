@@ -26,4 +26,4 @@ npm ci
 npm run dev
 ```
 
-Open [SkyOps](http://localhost:3000), then sign in with the operator account. Run backend tests with `python -m pytest` inside the virtual environment. Set `SKYOPS_TEST_DATABASE=1` to include rollback-only PostgreSQL tests.
+Open [SkyOps](http://localhost:3000), then sign in with the operator account. Install `requirements-dev.txt` to run tests. Set `TEST_DATABASE_URL` to a migrated, isolated PostgreSQL database to include the rollback-only database tests. See the root README for setup and deployment.
