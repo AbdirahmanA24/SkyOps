@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { AffectedFlights } from "@/components/affected-flights";
 import { DisruptionForm } from "@/components/disruption-form";
 import { FlightTime } from "@/components/flight-time";
 import { useOperations } from "@/components/operations-provider";
 import { StatusBadge } from "@/components/status-badge";
-import { adjustedDeparture, potentiallyAffectedFlights, type Disruption, type DisruptionFields } from "@/lib/disruptions";
-import type { Flight } from "@/lib/flights";
+import type { Disruption, DisruptionFields } from "@/lib/disruptions";
 
-const columns = ["Disruption ID", "Affected flight", "Aircraft", "Cause", "Delay", "Reported (UTC)", "Status", "Departure (UTC)", "Potentially affected", "Actions"];
+const columns = ["Disruption ID", "Affected flight", "Aircraft", "Cause", "Delay", "Reported (UTC)", "Status", "Departure (UTC)", "Downstream impact", "Actions"];
 
 export function DisruptionManagement() {
   const { fleet, flights, disruptions, saveDisruption, resolveDisruption } = useOperations();
@@ -18,9 +18,9 @@ export function DisruptionManagement() {
   const activeCount = disruptions.filter(({ status }) => status === "Active").length;
   const visibleReports = disruptions.filter(({ status }) => status === view);
 
-  function handleSave(fields: DisruptionFields) {
+  async function handleSave(fields: DisruptionFields) {
     const editing = editor !== null && editor !== "new";
-    const error = saveDisruption(fields, editing ? editor.id : undefined);
+    const error = await saveDisruption(fields, editing ? editor.id : undefined);
     if (error) return error;
 
     if (!editing) setView("Active");
@@ -28,8 +28,9 @@ export function DisruptionManagement() {
     setEditor(null);
   }
 
-  function handleResolve(report: Disruption) {
-    resolveDisruption(report.id);
+  async function handleResolve(report: Disruption) {
+    const error = await resolveDisruption(report.id);
+    if (error) { setNotice(error); return; }
     if (editor && editor !== "new" && editor.id === report.id) setEditor(null);
     setNotice("Disruption resolved. Its simulated delay was removed from the flight schedule.");
   }
@@ -103,10 +104,10 @@ export function DisruptionManagement() {
                       </td>
                       <td className="px-2 py-3.5 text-xs">
                         <div className="text-slate-400">Original <FlightTime value={flight.departureUtc} /></div>
-                        <div className="mt-1">Adjusted <FlightTime value={adjustedDeparture(flight, report.delayMinutes)} /></div>
+                        <div className="mt-1">Current <FlightTime value={flight.adjustedDepartureUtc} /></div>
                       </td>
                       <td className="px-2 py-3.5 text-xs">
-                        {active ? <PotentialFlights flights={potentiallyAffectedFlights(flights, flight)} /> : <span className="text-slate-400">—</span>}
+                        {active ? <AffectedFlights reportId={report.id} /> : <span className="text-slate-400">—</span>}
                       </td>
                       <td className="whitespace-nowrap py-3.5 pr-4 pl-2">
                         <button type="button" onClick={() => setEditor(report)} aria-label={`Edit disruption for ${flight.number}`} className="text-blue-300 hover:underline">Edit</button>
@@ -127,24 +128,5 @@ export function DisruptionManagement() {
         )}
       </section>
     </>
-  );
-}
-
-function PotentialFlights({ flights }: { flights: Flight[] }) {
-  if (!flights.length) return <span className="text-slate-400">None</span>;
-
-  return (
-    <details>
-      <summary className="cursor-pointer whitespace-nowrap text-blue-300">{flights.length} potential</summary>
-      <p className="mt-2 text-slate-400">Later flights on the same aircraft. No downstream delays have been confirmed.</p>
-      <ol className="mt-2 space-y-2">
-        {flights.map((flight) => (
-          <li key={flight.id} className="border-l border-slate-700 pl-2">
-            <div className="whitespace-nowrap text-slate-100">{flight.number} · {flight.origin} → {flight.destination}</div>
-            <div className="mt-0.5 text-slate-400"><FlightTime value={flight.departureUtc} /> UTC</div>
-          </li>
-        ))}
-      </ol>
-    </details>
   );
 }

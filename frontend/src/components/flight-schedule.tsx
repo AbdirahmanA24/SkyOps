@@ -5,6 +5,7 @@ import { FlightForm } from "@/components/flight-form";
 import { useOperations } from "@/components/operations-provider";
 import { FlightStatusBadge } from "@/components/flight-status";
 import { FlightTime } from "@/components/flight-time";
+import { ScheduleAdjustment } from "@/components/schedule-adjustment";
 import { flightStatuses, selectFlights, type DepartureOrder, type Flight, type FlightFields, type FlightStatus } from "@/lib/flights";
 
 const controlClass = "w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
@@ -17,23 +18,26 @@ export function FlightSchedule() {
   const [order, setOrder] = useState<DepartureOrder>("earliest");
   const [editor, setEditor] = useState<Flight | "new" | null>(null);
   const [notice, setNotice] = useState("");
+  const [adjustingId, setAdjustingId] = useState<string | null>(null);
+  const adjustingFlight = flights.find(({ id }) => id === adjustingId);
   const visibleFlights = selectFlights(projectedFlights, query, status, order);
 
-  function handleSave(fields: FlightFields) {
-    const error = saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
+  async function handleSave(fields: FlightFields) {
+    const error = await saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
     if (error) return error;
     setNotice(`${fields.number} saved.`);
     setEditor(null);
   }
 
-  function handleDelete(flight: Flight) {
+  async function handleDelete(flight: Flight) {
     const hasReports = disruptions.some(({ flightId }) => flightId === flight.id);
     const message = hasReports
       ? `Delete ${flight.number} and its disruption reports?`
       : `Delete ${flight.number} from the flight schedule?`;
     if (!window.confirm(message)) return;
 
-    deleteFlight(flight.id);
+    const error = await deleteFlight(flight.id);
+    if (error) { setNotice(error); return; }
     if (editor && editor !== "new" && editor.id === flight.id) setEditor(null);
     setNotice(`${flight.number} deleted.`);
   }
@@ -47,6 +51,7 @@ export function FlightSchedule() {
         </button>
       </div>
       {editor && <FlightForm key={editor === "new" ? "new" : editor.id} flight={editor === "new" ? undefined : editor} fleet={fleet} onSave={handleSave} onCancel={() => setEditor(null)} />}
+      {adjustingFlight && <ScheduleAdjustment key={adjustingFlight.id} flight={adjustingFlight} close={() => setAdjustingId(null)} />}
       <p role="status" className={notice ? "mb-3 text-sm text-slate-300" : "sr-only"}>{notice}</p>
       <section aria-labelledby="flight-schedule" className="min-w-0 rounded-lg border border-slate-800 bg-[#101c2e]">
         <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)] sm:px-5">
@@ -95,10 +100,23 @@ export function FlightSchedule() {
                           <div className="mt-0.5 text-xs text-slate-400">Scheduled <FlightTime value={scheduledFlight.departureUtc} /></div>
                         )}
                       </td>
-                      <td className="px-2"><FlightTime value={flight.arrivalUtc} /></td>
-                      <td className="px-2"><FlightStatusBadge status={flight.status} /></td>
+                      <td className="px-2">
+                        <FlightTime value={flight.arrivalUtc} />
+                        {flight.arrivalUtc !== scheduledFlight.arrivalUtc && (
+                          <div className="text-xs text-slate-400">Scheduled <FlightTime value={scheduledFlight.arrivalUtc} /></div>
+                        )}
+                      </td>
+                      <td className="px-2">
+                        <FlightStatusBadge status={flight.status} />
+                        {Date.parse(flight.departureUtc) > Date.parse(scheduledFlight.departureUtc) && (
+                          <div className="text-xs text-amber-300">
+                            +{Math.ceil((Date.parse(flight.departureUtc) - Date.parse(scheduledFlight.departureUtc)) / 60_000)} min
+                          </div>
+                        )}
+                      </td>
                       <td className="whitespace-nowrap pr-4 pl-2">
                         <button type="button" onClick={() => setEditor(scheduledFlight)} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
+                        <button type="button" onClick={() => { setEditor(null); setAdjustingId(flight.id); }} aria-label={`Adjust ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Adjust</button>
                         <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
                       </td>
                     </tr>

@@ -10,7 +10,7 @@ const controlClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 b
 export function DisruptionForm({ report, flights, onSave, onCancel }: {
   report?: Disruption;
   flights: Flight[];
-  onSave: (fields: DisruptionFields) => string | undefined;
+  onSave: (fields: DisruptionFields) => Promise<string | undefined>;
   onCancel: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -24,10 +24,10 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
     title.current?.focus();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    setError(onSave({
+    setError(await onSave({
       flightId: report?.status === "Resolved" ? report.flightId : String(data.get("flightId") ?? ""),
       cause: data.get("cause") as DisruptionCause,
       delayMinutes: Number(data.get("delayMinutes")),

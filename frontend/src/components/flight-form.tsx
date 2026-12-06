@@ -18,7 +18,7 @@ const inputClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 bg-
 export function FlightForm({ flight, fleet, onSave, onCancel }: {
   flight?: Flight;
   fleet: Aircraft[];
-  onSave: (fields: FlightFields) => string | undefined;
+  onSave: (fields: FlightFields) => Promise<string | undefined>;
   onCancel: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -28,7 +28,7 @@ export function FlightForm({ flight, fleet, onSave, onCancel }: {
     title.current?.focus();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const result = validateFlight({
@@ -46,7 +46,7 @@ export function FlightForm({ flight, fleet, onSave, onCancel }: {
       return;
     }
 
-    setError(onSave(result.flight) ?? "");
+    setError(await onSave(result.flight) ?? "");
   }
 
   return (

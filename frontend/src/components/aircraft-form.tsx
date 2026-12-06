@@ -14,7 +14,7 @@ const inputClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 bg-
 
 export function AircraftForm({ aircraft, onSave, onCancel }: {
   aircraft?: Aircraft;
-  onSave: (fields: Aircraft) => string | undefined;
+  onSave: (fields: Aircraft) => Promise<string | undefined>;
   onCancel: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -24,15 +24,16 @@ export function AircraftForm({ aircraft, onSave, onCancel }: {
     title.current?.focus();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const error = onSave({
+    const error = await onSave({
       id: String(data.get("id") ?? ""),
       registration: String(data.get("registration") ?? ""),
       model: String(data.get("model") ?? ""),
       location: String(data.get("location") ?? ""),
       status: data.get("status") as AircraftStatus,
+      turnaroundMinutes: data.get("turnaround") === "" ? -1 : Number(data.get("turnaround")),
     });
     setError(error ?? "");
   }
@@ -49,6 +50,10 @@ export function AircraftForm({ aircraft, onSave, onCancel }: {
             <input name={name} placeholder={placeholder} defaultValue={aircraft?.[name]} className={inputClass} readOnly={name === "id" && Boolean(aircraft)} required />
           </label>
         ))}
+        <label className="text-sm text-slate-300">
+          Turnaround (minutes)
+          <input name="turnaround" type="number" min={0} max={1440} required defaultValue={aircraft?.turnaroundMinutes ?? 45} className={inputClass} />
+        </label>
         <label className="text-sm text-slate-300">
           Operational status
           <select name="status" defaultValue={aircraft?.status ?? "Available"} className={inputClass}>

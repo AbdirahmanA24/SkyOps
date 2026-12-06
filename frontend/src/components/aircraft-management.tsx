@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AircraftForm } from "@/components/aircraft-form";
 import { FlightStatusBadge } from "@/components/flight-status";
 import { FlightTime } from "@/components/flight-time";
+import { RotationConflicts } from "@/components/rotation-conflicts";
 import { useOperations } from "@/components/operations-provider";
 import { StatusBadge } from "@/components/status-badge";
 import { aircraftStatuses, assignedFlights, selectAircraft, type Aircraft, type AircraftStatus } from "@/lib/aircraft";
@@ -24,11 +25,12 @@ export function AircraftManagement() {
   const [status, setStatus] = useState<AircraftStatus | "All">("All");
   const [editor, setEditor] = useState<Aircraft | "new" | null>(null);
   const [notice, setNotice] = useState("");
+  const [conflictAircraft, setConflictAircraft] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const visibleAircraft = selectAircraft(fleet, query, status);
 
-  function handleSave(fields: Aircraft) {
-    const error = saveAircraft(fields, editor && editor !== "new" ? editor.id : undefined);
+  async function handleSave(fields: Aircraft) {
+    const error = await saveAircraft(fields, editor && editor !== "new" ? editor.id : undefined);
     if (error) return error;
 
     setNotice(`${fields.id.trim().toUpperCase()} saved.`);
@@ -36,10 +38,10 @@ export function AircraftManagement() {
     setEditor(null);
   }
 
-  function handleDelete(id: string, hasAssignments: boolean) {
+  async function handleDelete(id: string, hasAssignments: boolean) {
     if (!hasAssignments && !window.confirm(`Delete ${id} from the fleet?`)) return;
 
-    const error = deleteAircraft(id);
+    const error = await deleteAircraft(id);
     if (error) {
       setNotice("");
       setDeleteError(`${id}: ${error}`);
@@ -65,6 +67,7 @@ export function AircraftManagement() {
           onCancel={() => setEditor(null)}
         />
       )}
+      {conflictAircraft && fleet.some(({ id }) => id === conflictAircraft) && <RotationConflicts key={conflictAircraft} aircraftId={conflictAircraft} close={() => setConflictAircraft(null)} />}
       <p role="status" className={notice ? "mb-3 text-sm text-slate-300" : "sr-only"}>{notice}</p>
       {deleteError && <p role="alert" className="mb-3 text-sm text-rose-300">{deleteError}</p>}
       <section aria-labelledby="fleet" className="min-w-0 rounded-lg border border-slate-800 bg-[#101c2e]">
@@ -105,6 +108,7 @@ export function AircraftManagement() {
                       <td className="px-2 py-3.5"><AssignedSchedule schedule={schedule} /></td>
                       <td className="whitespace-nowrap py-3.5 pr-4 pl-2">
                         <button type="button" onClick={() => setEditor(aircraft)} aria-label={`Edit ${aircraft.id}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
+                        <button type="button" onClick={() => setConflictAircraft(aircraft.id)} aria-label={`Conflicts for ${aircraft.id}`} className="mr-3 text-blue-300 hover:underline">Conflicts</button>
                         <button type="button" onClick={() => handleDelete(aircraft.id, schedule.length > 0)} aria-label={`Delete ${aircraft.id}`} className="text-rose-300 hover:underline">Delete</button>
                       </td>
                     </tr>
