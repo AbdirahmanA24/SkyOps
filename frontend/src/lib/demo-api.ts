@@ -3,8 +3,13 @@ import { ApiError, apiRequest, type OperationsApi, type OperationsData, type Rot
 interface DemoSession extends OperationsData {
   token: string;
   expiresAt: number;
+  previewDelay: number | null;
   impacts: Record<string, string[]>;
   conflicts: Record<string, RotationConflicts>;
+}
+
+function demoStartPath(delay: string | number | null) {
+  return delay === null ? "/demo/session" : `/demo/session?${new URLSearchParams({ delay: String(delay) })}`;
 }
 
 const storageKey = "skyops.guest-demo";
@@ -37,7 +42,24 @@ export function createDemoApi() {
     return next;
   }
 
+  async function start(delay: string | number | null) {
+    const launchUrl = new URL(window.location.href);
+    const next = await apiRequest<DemoSession>(null, demoStartPath(delay), "POST");
+    if (delay !== null && next.previewDelay !== Number(delay)) {
+      throw new Error("The API did not load the selected scenario. Try again after the backend is updated.");
+    }
+    accept(next);
+    if (!closed && window.location.href === launchUrl.href && launchUrl.searchParams.has("delay")) {
+      launchUrl.searchParams.delete("delay");
+      window.history.replaceState(null, "", launchUrl);
+    }
+    return next;
+  }
+
   async function open() {
+    const launchUrl = new URL(window.location.href);
+    const delay = launchUrl.pathname === "/demo" ? launchUrl.searchParams.get("delay") : null;
+    if (delay !== null) return start(delay);
     const token = readToken();
     if (token) {
       try {
@@ -47,7 +69,7 @@ export function createDemoApi() {
         if (!closed) storeToken(null);
       }
     }
-    return accept(await apiRequest<DemoSession>(null, "/demo/session", "POST"));
+    return start(null);
   }
 
   async function current() {
@@ -73,7 +95,7 @@ export function createDemoApi() {
     impact: async (id) => (await current()).impacts[id] ?? [],
     adjustFlight: (flightId, times) => action({ action: "adjustSchedule", flightId, times: times ?? null }),
     saveDisruption: (fields, disruptionId) => action({ action: "saveDisruption", fields, disruptionId }),
-    reset: async () => { accept(await apiRequest<DemoSession>(null, "/demo/session", "POST")); },
+    reset: async () => { await start(session?.previewDelay ?? null); },
     exit: () => { closed = true; storeToken(null); },
   } satisfies OperationsApi & { reset: () => Promise<void>; exit: () => void };
 }

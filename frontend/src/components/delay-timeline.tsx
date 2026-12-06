@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { fetchRotationPreview, maxPreviewDelay, type PreviewLeg, type RotationPreview } from "@/lib/rotation-preview";
@@ -68,51 +69,56 @@ export function DelayTimeline() {
   }, [delay, enabled, retry]);
 
   return (
-    <div ref={board} className="rotation-board ops-panel overflow-hidden">
-      <div className="grid items-center gap-5 border-b border-line p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md border border-steel/35 bg-steel/10 text-xl text-signal">✈︎</span>
+    <>
+      <Link href={`/demo?delay=${delay}`} className="landing-link mt-4 inline-block">
+        Launch Full Simulation <span aria-hidden="true">→</span>
+      </Link>
+      <div ref={board} className="rotation-board ops-panel mt-7 overflow-hidden text-left">
+        <div className="grid items-center gap-5 border-b border-line p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md border border-steel/35 bg-steel/10 text-xl text-signal">✈︎</span>
+            <div>
+              <h3 className="text-lg font-semibold">Aircraft rotation</h3>
+              <p className="mt-1 text-xs text-muted">Simulated routes · All times UTC</p>
+            </div>
+          </div>
           <div>
-            <h3 className="text-lg font-semibold">Aircraft rotation</h3>
-            <p className="mt-1 text-xs text-muted">Simulated routes · All times UTC</p>
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
+              <label htmlFor="preview-delay" className="text-sm font-semibold">Initial departure delay</label>
+              <output htmlFor="preview-delay" aria-live="off" className="font-mono text-lg font-semibold text-delay">{delay} min</output>
+            </div>
+            <input id="preview-delay" type="range" min={0} max={maxPreviewDelay} step={1} value={delay}
+              className="block h-8 w-full cursor-pointer accent-delay"
+              aria-valuetext={`${delay} minutes`}
+              onChange={(event) => {
+                setQueued(Date.now() < limitedUntil.current);
+                setError("");
+                setEnabled(true);
+                setDelay(event.currentTarget.valueAsNumber);
+              }}
+            />
+            <div aria-hidden="true" className="flex justify-between font-mono text-xs text-muted"><span>0 min</span><span>120 min</span></div>
           </div>
         </div>
-        <div>
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
-            <label htmlFor="preview-delay" className="text-sm font-semibold">Initial departure delay</label>
-            <output htmlFor="preview-delay" aria-live="off" className="font-mono text-lg font-semibold text-delay">{delay} min</output>
-          </div>
-          <input id="preview-delay" type="range" min={0} max={maxPreviewDelay} step={1} value={delay}
-            className="block h-8 w-full cursor-pointer accent-delay"
-            aria-valuetext={`${delay} minutes`}
-            onChange={(event) => {
-              setQueued(Date.now() < limitedUntil.current);
-              setError("");
-              setEnabled(true);
-              setDelay(event.currentTarget.valueAsNumber);
-            }}
-          />
-          <div aria-hidden="true" className="flex justify-between font-mono text-xs text-muted"><span>0 min</span><span>120 min</span></div>
+        <div className="px-4 sm:px-6">
+          {error ? (
+            <div className="flex flex-wrap items-center gap-3 py-3">
+              <p role="alert" className="text-sm text-critical">{error}</p>
+              <button type="button" className="ops-button" onClick={() => {
+                setQueued(Date.now() < limitedUntil.current);
+                setError("");
+                setRetry((value) => value + 1);
+              }}>Retry preview</button>
+            </div>
+          ) : (
+            <p role="status" className="py-3 text-xs text-muted">
+              {previewStatus(result, delay, enabled, queued)}
+            </p>
+          )}
+          {result && <RotationResult preview={result} />}
         </div>
       </div>
-      <div className="px-4 sm:px-6">
-        {error ? (
-          <div className="flex flex-wrap items-center gap-3 py-3">
-            <p role="alert" className="text-sm text-critical">{error}</p>
-            <button type="button" className="ops-button" onClick={() => {
-              setQueued(Date.now() < limitedUntil.current);
-              setError("");
-              setRetry((value) => value + 1);
-            }}>Retry preview</button>
-          </div>
-        ) : (
-          <p role="status" className="py-3 text-xs text-muted">
-            {previewStatus(result, delay, enabled, queued)}
-          </p>
-        )}
-        {result && <RotationResult preview={result} />}
-      </div>
-    </div>
+    </>
   );
 }
 

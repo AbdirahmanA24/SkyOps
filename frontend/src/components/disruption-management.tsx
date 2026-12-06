@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AffectedFlights } from "@/components/affected-flights";
 import { DisruptionForm } from "@/components/disruption-form";
+import { FlightStatusBadge } from "@/components/flight-status";
 import { FlightTime } from "@/components/flight-time";
 import { OpsDialog } from "@/components/ops-dialog";
 import { useOperations } from "@/components/operations-provider";
@@ -14,7 +15,7 @@ import type { Disruption, DisruptionFields } from "@/lib/disruptions";
 const columns = ["Affected flight", "Disruption", "Aircraft", "Projected departure (UTC)", "Downstream impact", "Actions"];
 
 export function DisruptionManagement() {
-  const { basePath, fleet, flights, disruptions, saveDisruption, resolveDisruption } = useOperations();
+  const { basePath, fleet, flights, projectedFlights, disruptions, saveDisruption, resolveDisruption } = useOperations();
   const [view, setView] = useState<Disruption["status"]>("Active");
   const [editor, setEditor] = useState<Disruption | "new" | null>(null);
   const [notice, setNotice] = useState("");
@@ -35,7 +36,7 @@ export function DisruptionManagement() {
     const error = await resolveDisruption(report.id);
     if (error) { setNotice(error); return; }
     if (editor && editor !== "new" && editor.id === report.id) setEditor(null);
-    setNotice("Disruption resolved. Its simulated delay was removed from the flight schedule.");
+    setNotice("Disruption resolved. The schedule was recalculated with the remaining constraints.");
   }
 
   return (
@@ -90,6 +91,7 @@ export function DisruptionManagement() {
                   if (!flight) return null;
 
                   const aircraft = fleet.find(({ id }) => id === flight.aircraftId);
+                  const projectedStatus = projectedFlights.find(({ id }) => id === flight.id)?.status ?? flight.status;
                   const active = report.status === "Active";
 
                   return (
@@ -97,6 +99,7 @@ export function DisruptionManagement() {
                       <th scope="row" className={`border-l-2 py-3.5 pr-2 pl-4 text-left font-medium sm:pl-5 ${active ? "border-l-delay/70" : "border-l-transparent"}`}>
                         <div className="mb-1 whitespace-nowrap font-mono text-sm font-semibold text-slate-100">{flight.number}</div>
                         <RouteCode origin={flight.origin} destination={flight.destination} />
+                        <div className="mt-2"><FlightStatusBadge status={projectedStatus} /></div>
                       </th>
                       <td className="px-2 py-3.5">
                         <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">

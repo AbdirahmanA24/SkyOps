@@ -53,8 +53,7 @@ export default function HomePage() {
         <section id="demo" className="landing-width landing-section landing-preview" aria-labelledby="demo-title">
           <h2 id="demo-title">See the effects of a delay</h2>
           <p className="landing-intro">Follow one late departure across five flights and see where the schedule recovers.</p>
-          <Link href="/demo" className="landing-link mt-4 inline-block">Launch Full Simulation <span aria-hidden="true">→</span></Link>
-          <div className="mt-7 text-left"><DelayTimeline /></div>
+          <DelayTimeline />
         </section>
       </main>
       <footer className="landing-width landing-footer">

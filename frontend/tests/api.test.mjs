@@ -92,3 +92,26 @@ test("cancelling a preview request suppresses a stale result without affecting o
   assert.deepEqual(await apiRequest(null, "/demo/preview?delay=60"), { initialDelayMinutes: 60 });
   assert.equal(fetchMock.mock.callCount(), 2);
 });
+
+test("projected metrics distinguish scheduled, recorded on-time and arrival-only delays", async () => {
+  const { projectFlight, summarizeFlights, selectFlights } = await import("../src/lib/flights.ts");
+  const original = {
+    id: "f", number: "SK 152", origin: "MSP", destination: "ORD", aircraftId: "PREVIEW-1",
+    departureUtc: "2026-01-01T08:00:00Z", arrivalUtc: "2026-01-01T09:25:00Z",
+    adjustedDepartureUtc: "2026-01-01T08:00:00Z", adjustedArrivalUtc: "2026-01-01T09:25:00Z",
+    manualDepartureUtc: null, manualArrivalUtc: null, status: "Scheduled",
+  };
+  const arrivalOnly = { ...original, adjustedArrivalUtc: "2026-01-01T09:35:00Z" };
+  const snapshots = [
+    original, { ...original, status: "On time" }, arrivalOnly,
+    { ...arrivalOnly, status: "Cancelled" }, { ...arrivalOnly, status: "Completed" },
+    { ...original, status: "Delayed" },
+  ].map((flight, index) => projectFlight({ ...flight, id: String(index) }));
+  assert.deepEqual(snapshots.map(({ status }) => status), ["Scheduled", "On time", "Delayed", "Cancelled", "Completed", "Delayed"]);
+  const { recentFlights, ...summary } = summarizeFlights(snapshots);
+  assert.equal(recentFlights.length, 6);
+  assert.deepEqual(summary, { totalFlights: 6, onTimeFlights: 1, scheduledFlights: 1, delayedFlights: 2 });
+  assert.equal(selectFlights(snapshots, "", "Delayed", "earliest").length, 2);
+  assert.equal(projectFlight(original).status, "Scheduled");
+  assert.equal(projectFlight({ ...original, status: "On time" }).status, "On time");
+});

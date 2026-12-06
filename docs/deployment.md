@@ -32,7 +32,7 @@ Verify the frontend project `sky-ops` uses the `frontend/` root, Next.js preset,
 
 - Load the frontend in a private window. Confirm the Altitude headline and the working delay slider.
 - Confirm `GET /health` returns 200 and `GET /demo/preview?delay=60` returns five simulated flights. Confirm both preview access and the `/demo/actions` preflight are allowed from the frontend's exact origin.
-- Enter Guest Demo, view a disruption impact, reset, and exit. Confirm a second browser context starts independently and a guest token cannot read operator flights.
+- Set a non-default preview delay, launch the full simulation, and confirm the console has the same rotation and projections. Navigate and reload, then resolve the report and reset to the launch scenario. Exit and confirm a second browser context starts independently and a guest token cannot read operator flights.
 - Sign in with an approved operator and confirm reads from the deployed console. Run test mutations in a separate environment.
 - Confirm the firewall rule, watch function errors and usage, and check Supabase connection counts.
 

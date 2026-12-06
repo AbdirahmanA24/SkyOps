@@ -1,3 +1,5 @@
+import type { ApiFlight } from "@/lib/api";
+
 export const flightStatuses = ["Scheduled", "On time", "Delayed", "Cancelled", "Completed"] as const;
 
 export type FlightStatus = (typeof flightStatuses)[number];
@@ -35,8 +37,21 @@ export function summarizeFlights(flights: Flight[]) {
   return {
     totalFlights: flights.length,
     onTimeFlights: flights.filter(({ status }) => status === "On time").length,
+    scheduledFlights: flights.filter(({ status }) => status === "Scheduled").length,
     delayedFlights: flights.filter(({ status }) => status === "Delayed").length,
     recentFlights: sortFlights(flights, "latest").slice(0, 6),
+  };
+}
+
+export function projectFlight(flight: ApiFlight): Flight {
+  const timedStatus = flight.status === "Scheduled" || flight.status === "On time";
+  const late = Date.parse(flight.adjustedDepartureUtc) > Date.parse(flight.departureUtc) ||
+    Date.parse(flight.adjustedArrivalUtc) > Date.parse(flight.arrivalUtc);
+  return {
+    ...flight,
+    departureUtc: flight.adjustedDepartureUtc,
+    arrivalUtc: flight.adjustedArrivalUtc,
+    status: timedStatus && late ? "Delayed" : flight.status,
   };
 }
 

@@ -7,7 +7,7 @@ import type { Aircraft } from "@/lib/aircraft";
 import { operationsApi, type OperationsApi, type OperationsData, type RotationConflicts, type ScheduleTimes } from "@/lib/api";
 import { createDemoApi } from "@/lib/demo-api";
 import type { DisruptionFields } from "@/lib/disruptions";
-import type { Flight, FlightFields } from "@/lib/flights";
+import { projectFlight, type Flight, type FlightFields } from "@/lib/flights";
 import { Sidebar } from "@/components/sidebar";
 import { supabase, useSession } from "@/lib/supabase-session";
 
@@ -165,13 +165,7 @@ function OperationsSession({ children, getApi, manageInventory, account, demo }:
     });
   }
 
-  const projectedFlights = data?.flights.map((flight): Flight => ({
-    ...flight,
-    departureUtc: flight.adjustedDepartureUtc,
-    arrivalUtc: flight.adjustedArrivalUtc,
-    status: (flight.status === "Scheduled" || flight.status === "On time") &&
-      Date.parse(flight.adjustedDepartureUtc) > Date.parse(flight.departureUtc) ? "Delayed" : flight.status,
-  }));
+  const projectedFlights = data?.flights.map(projectFlight);
 
   return (
     <>

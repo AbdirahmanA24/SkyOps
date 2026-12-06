@@ -79,9 +79,15 @@ body {
   }
 }
 
-@container operations (width >= 46rem) {
+@container operations (width >= 36rem) {
   .ops-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container operations (width >= 65rem) {
+  .ops-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

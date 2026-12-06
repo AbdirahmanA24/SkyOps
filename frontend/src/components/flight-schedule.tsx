@@ -93,6 +93,8 @@ export function FlightSchedule() {
               <tbody>
                 {visibleFlights.map((flight) => {
                   const scheduledFlight = flights.find(({ id }) => id === flight.id) ?? flight;
+                  const departureDelay = Date.parse(flight.departureUtc) - Date.parse(scheduledFlight.departureUtc);
+                  const arrivalDelay = Date.parse(flight.arrivalUtc) - Date.parse(scheduledFlight.arrivalUtc);
 
                   return (
                     <tr key={flight.id}>
@@ -107,9 +109,10 @@ export function FlightSchedule() {
                       </td>
                       <td className="px-2">
                         <FlightStatusBadge status={flight.status} />
-                        {Date.parse(flight.departureUtc) > Date.parse(scheduledFlight.departureUtc) && (
+                        {flight.status === "Delayed" && (departureDelay > 0 || arrivalDelay > 0) && (
                           <div className="mt-1 font-mono text-xs text-delay">
-                            +{Math.ceil((Date.parse(flight.departureUtc) - Date.parse(scheduledFlight.departureUtc)) / 60_000)} min
+                            +{Math.ceil((departureDelay > 0 ? departureDelay : arrivalDelay) / 60_000)} min
+                            {departureDelay <= 0 && " arrival"}
                           </div>
                         )}
                       </td>

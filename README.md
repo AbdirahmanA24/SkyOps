@@ -62,7 +62,7 @@ Cancelled flights do not occupy the rotation. Completed flights retain their pla
 
 ## Guest sessions and operator security
 
-The public preview runs a fixed scenario through the Python engine without creating a session. The full guest demo uses a separate, one-hour, server-signed snapshot stored in the browser tab. Guest requests have no PostgreSQL path. A reset starts a fresh scenario, while exit clears the browser's copy. A copied token can still replay its own snapshot until its expiration.
+The public preview runs a fixed scenario through the Python engine without creating a session. **Launch Full Simulation** starts a one-hour signed guest session with the preview's rotation and selected delay. The regular **Try Demo** entry uses the standard guest scenario unless a session already exists in that tab. The tab stores the signed state across navigation and reloads. Reset restores the scenario and delay the session started with, and exit clears the tab's copy. Guest requests have no PostgreSQL path. A copied token can replay its own snapshot until expiration.
 
 Operator requests require a valid Supabase access token and an administrator-managed operator grant. The API checks both before accessing PostgreSQL. The operator schema is private, and the application uses an allowlist for browser origins. The demo signing key, database credentials, and certificate configuration belong in the backend environment.
 
