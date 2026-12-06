@@ -10,7 +10,7 @@ const fields = [
   { name: "location", label: "Current location", placeholder: "ORD" },
 ] as const;
 
-const inputClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
+const inputClass = "mt-1.5 ops-field";
 
 export function AircraftForm({ aircraft, onSave, onCancel }: {
   aircraft?: Aircraft;
@@ -39,7 +39,7 @@ export function AircraftForm({ aircraft, onSave, onCancel }: {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="aircraft-form-title" className="mb-4 rounded-lg border border-slate-800 bg-[#101c2e] p-4 sm:p-5">
+    <form onSubmit={handleSubmit} noValidate aria-labelledby="aircraft-form-title" className="mb-4 ops-panel p-4 sm:p-5">
       <h2 id="aircraft-form-title" ref={title} tabIndex={-1} className="font-semibold">
         {aircraft ? `Edit ${aircraft.id}` : "Add aircraft"}
       </h2>
@@ -63,8 +63,8 @@ export function AircraftForm({ aircraft, onSave, onCancel }: {
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="submit" className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400">Save aircraft</button>
-        <button type="button" onClick={onCancel} className="rounded-md border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Cancel</button>
+        <button type="submit" className="ops-primary">Save aircraft</button>
+        <button type="button" onClick={onCancel} className="ops-button">Cancel</button>
       </div>
     </form>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useOperations } from "@/components/operations-provider";
 import { FlightTime } from "@/components/flight-time";
+import { RouteCode } from "@/components/route-code";
 
 export function AffectedFlights({ reportId }: { reportId: string }) {
   const { impact, flights } = useOperations();
@@ -18,14 +19,21 @@ export function AffectedFlights({ reportId }: { reportId: string }) {
   }, [open, impact, reportId]);
 
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer whitespace-nowrap text-blue-300">View impact</summary>
-      {result === null ? <p role="status">Checking downstream flights…</p> : typeof result === "string" ? <p role="alert" className="text-rose-300">{result}</p> :
-        result.length === 0 ? <p className="mt-1 text-slate-400">No downstream delay from this report.</p> : (
-          <ul className="mt-2 space-y-2">
+    <details className="min-w-36" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="ops-action cursor-pointer whitespace-nowrap">{open ? "Downstream impact" : "View impact"}</summary>
+      {result === null ? <p role="status" className="mt-2 text-muted">Checking downstream flights…</p> : typeof result === "string" ? <p role="alert" className="mt-2 text-critical">{result}</p> :
+        result.length === 0 ? <p className="mt-2 text-muted">No downstream delay from this report.</p> : (
+          <ul className="impact-track space-y-3">
             {result.map((id) => {
               const flight = flights.find((item) => item.id === id);
-              return flight && <li key={id}>{flight.number} · Adjusted <FlightTime value={flight.adjustedDepartureUtc} /> UTC</li>;
+              return flight && (
+                <li key={id}>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono font-semibold">
+                    {flight.number} <RouteCode origin={flight.origin} destination={flight.destination} />
+                  </div>
+                  <p className="mt-1 text-muted">Projected <span className="font-mono text-signal"><FlightTime value={flight.adjustedDepartureUtc} /></span> UTC</p>
+                </li>
+              );
             })}
           </ul>
         )

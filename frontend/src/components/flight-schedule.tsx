@@ -4,12 +4,13 @@ import { useState } from "react";
 import { FlightForm } from "@/components/flight-form";
 import { useOperations } from "@/components/operations-provider";
 import { FlightStatusBadge } from "@/components/flight-status";
-import { FlightTime } from "@/components/flight-time";
+import { RouteCode } from "@/components/route-code";
 import { ScheduleAdjustment } from "@/components/schedule-adjustment";
+import { TimeComparison } from "@/components/time-comparison";
 import { flightStatuses, selectFlights, type DepartureOrder, type Flight, type FlightFields, type FlightStatus } from "@/lib/flights";
 
-const controlClass = "w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
-const columns = ["Flight", "Origin", "Destination", "Aircraft ID", "Projected departure (UTC)", "Projected arrival (UTC)", "Status", "Actions"];
+const controlClass = "ops-field";
+const columns = ["Flight", "Route", "Aircraft ID", "Projected departure (UTC)", "Projected arrival (UTC)", "Status", "Actions"];
 
 export function FlightSchedule() {
   const { fleet, flights, projectedFlights, disruptions, saveFlight, deleteFlight } = useOperations();
@@ -46,14 +47,14 @@ export function FlightSchedule() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="flight-schedule" className="font-semibold">Flight schedule</h2>
-        <button type="button" onClick={() => { setAdjustingId(null); setEditor("new"); }} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400">
+        <button type="button" onClick={() => { setAdjustingId(null); setEditor("new"); }} className="ops-primary">
           Add flight
         </button>
       </div>
       {editor && <FlightForm key={editor === "new" ? "new" : editor.id} flight={editor === "new" ? undefined : editor} fleet={fleet} onSave={handleSave} onCancel={() => setEditor(null)} />}
       {adjustingFlight && <ScheduleAdjustment key={adjustingFlight.id} flight={adjustingFlight} close={() => setAdjustingId(null)} />}
       <p role="status" className={notice ? "mb-3 text-sm text-slate-300" : "sr-only"}>{notice}</p>
-      <section aria-labelledby="flight-schedule" className="min-w-0 rounded-lg border border-slate-800 bg-[#101c2e]">
+      <section aria-labelledby="flight-schedule" className="ops-panel">
         <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)] sm:px-5">
           <label className="grid gap-1.5 text-sm text-slate-300">
             Search flights
@@ -75,52 +76,45 @@ export function FlightSchedule() {
           </label>
         </div>
         {visibleFlights.length ? (
-          <div className="overflow-x-auto" role="region" aria-labelledby="flight-schedule" aria-describedby="flight-table-scroll" tabIndex={0}>
+          <div className="ops-scroll" role="region" aria-labelledby="flight-schedule" aria-describedby="flight-table-scroll" tabIndex={0}>
             <p id="flight-table-scroll" className="sticky left-0 px-4 pb-3 text-xs text-slate-400 sm:px-5 xl:sr-only">
               Scroll the table to see flight times and actions.
             </p>
-            <table className="w-full min-w-[50rem] text-left text-sm" aria-labelledby="flight-schedule">
-              <thead className="border-y border-slate-800 bg-[#0d1727] text-xs text-slate-400">
+            <table className="ops-table min-w-[50rem]" aria-labelledby="flight-schedule">
+              <thead>
                 <tr>
                   {columns.map((label) => (
                     <th key={label} scope="col" className="px-2 py-3 font-medium first:pl-4 last:pr-4 sm:first:pl-5">{label}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300">
+              <tbody>
                 {visibleFlights.map((flight) => {
                   const scheduledFlight = flights.find(({ id }) => id === flight.id) ?? flight;
 
                   return (
                     <tr key={flight.id}>
-                      <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
-                      <td className="px-2">{flight.origin}</td>
-                      <td className="px-2">{flight.destination}</td>
+                      <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-mono font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
+                      <td className="px-2"><RouteCode origin={flight.origin} destination={flight.destination} /></td>
                       <td className="px-2 font-mono text-xs">{flight.aircraftId}</td>
                       <td className="px-2">
-                        <FlightTime value={flight.departureUtc} />
-                        {flight.departureUtc !== scheduledFlight.departureUtc && (
-                          <div className="mt-0.5 text-xs text-slate-400">Scheduled <FlightTime value={scheduledFlight.departureUtc} /></div>
-                        )}
+                        <TimeComparison scheduled={scheduledFlight.departureUtc} projected={flight.departureUtc} />
                       </td>
                       <td className="px-2">
-                        <FlightTime value={flight.arrivalUtc} />
-                        {flight.arrivalUtc !== scheduledFlight.arrivalUtc && (
-                          <div className="text-xs text-slate-400">Scheduled <FlightTime value={scheduledFlight.arrivalUtc} /></div>
-                        )}
+                        <TimeComparison scheduled={scheduledFlight.arrivalUtc} projected={flight.arrivalUtc} />
                       </td>
                       <td className="px-2">
                         <FlightStatusBadge status={flight.status} />
                         {Date.parse(flight.departureUtc) > Date.parse(scheduledFlight.departureUtc) && (
-                          <div className="text-xs text-amber-300">
+                          <div className="mt-1 font-mono text-xs text-delay">
                             +{Math.ceil((Date.parse(flight.departureUtc) - Date.parse(scheduledFlight.departureUtc)) / 60_000)} min
                           </div>
                         )}
                       </td>
                       <td className="whitespace-nowrap pr-4 pl-2">
-                        <button type="button" onClick={() => { setAdjustingId(null); setEditor(scheduledFlight); }} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
-                        <button type="button" onClick={() => { setEditor(null); setAdjustingId(flight.id); }} aria-label={`Adjust ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Adjust</button>
-                        <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
+                        <button type="button" onClick={() => { setAdjustingId(null); setEditor(scheduledFlight); }} aria-label={`Edit ${flight.number}`} className="mr-3 ops-action">Edit</button>
+                        <button type="button" onClick={() => { setEditor(null); setAdjustingId(flight.id); }} aria-label={`Adjust ${flight.number}`} className="mr-3 ops-action">Adjust</button>
+                        <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="ops-action text-critical">Delete</button>
                       </td>
                     </tr>
                   );
@@ -129,7 +123,7 @@ export function FlightSchedule() {
             </table>
           </div>
         ) : (
-          <p className="border-t border-slate-800 px-4 py-6 text-sm text-slate-400 sm:px-5">
+          <p className="ops-empty">
             {flights.length ? "No flights match your search and filters." : "No flights in the schedule. Add a flight to get started."}
           </p>
         )}

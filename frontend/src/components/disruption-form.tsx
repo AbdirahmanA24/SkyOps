@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { canDelayFlight, disruptionCauses, type Disruption, type DisruptionCause, type DisruptionFields } from "@/lib/disruptions";
 import { sortFlights, type Flight } from "@/lib/flights";
 
-const controlClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
+const controlClass = "mt-1.5 ops-field";
 
 export function DisruptionForm({ report, flights, onSave, onCancel }: {
   report?: Disruption;
@@ -13,16 +13,11 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
   onSave: (fields: DisruptionFields) => Promise<string | undefined>;
   onCancel: () => void;
 }) {
-  const title = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState("");
   const availableFlights = sortFlights(
     flights.filter((flight) => report?.status === "Resolved" ? flight.id === report.flightId : canDelayFlight(flight)),
     "earliest",
   );
-
-  useEffect(() => {
-    title.current?.focus();
-  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,12 +30,12 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="disruption-form-title" className="mb-4 rounded-lg border border-slate-800 bg-[#101c2e] p-4 sm:p-5">
-      <h2 id="disruption-form-title" ref={title} tabIndex={-1} className="font-semibold">
+    <form onSubmit={handleSubmit} noValidate aria-labelledby="disruption-form-title" className="p-5 sm:p-6">
+      <h2 id="disruption-form-title" className="border-b border-line pb-3 text-xl font-semibold">
         {report ? "Edit disruption" : "Report disruption"}
       </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <label className="min-w-0 text-sm text-slate-300">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="min-w-0 text-sm text-slate-300 sm:col-span-2">
           Affected flight
           <select name="flightId" defaultValue={report?.flightId ?? ""} className={controlClass} required disabled={report?.status === "Resolved"}>
             <option value="" disabled>Select flight</option>
@@ -67,11 +62,11 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
         </p>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="submit" disabled={availableFlights.length === 0} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400 disabled:opacity-50">
+      <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+        <button type="submit" disabled={availableFlights.length === 0} className="ops-primary disabled:opacity-50">
           {report ? "Save changes" : "Submit report"}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-md border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Cancel</button>
+        <button type="button" onClick={onCancel} className="ops-button">Cancel</button>
       </div>
     </form>
   );

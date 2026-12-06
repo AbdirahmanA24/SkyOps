@@ -13,7 +13,7 @@ const fields = [
   { name: "arrivalUtc", label: "Arrival (UTC)", type: "datetime-local" },
 ] as const;
 
-const inputClass = "mt-1.5 w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
+const inputClass = "mt-1.5 ops-field";
 
 export function FlightForm({ flight, fleet, onSave, onCancel }: {
   flight?: Flight;
@@ -50,7 +50,7 @@ export function FlightForm({ flight, fleet, onSave, onCancel }: {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="flight-form-title" className="mb-4 rounded-lg border border-slate-800 bg-[#101c2e] p-4 sm:p-5">
+    <form onSubmit={handleSubmit} noValidate aria-labelledby="flight-form-title" className="mb-4 ops-panel p-4 sm:p-5">
       <h2 id="flight-form-title" ref={title} tabIndex={-1} className="font-semibold">
         {flight ? `Edit ${flight.number}` : "Add flight"}
       </h2>
@@ -89,10 +89,10 @@ export function FlightForm({ flight, fleet, onSave, onCancel }: {
       )}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="submit" disabled={fleet.length === 0} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400 disabled:opacity-50">
+        <button type="submit" disabled={fleet.length === 0} className="ops-primary disabled:opacity-50">
           Save flight
         </button>
-        <button type="button" onClick={onCancel} className="rounded-md border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">
+        <button type="button" onClick={onCancel} className="ops-button">
           Cancel
         </button>
       </div>
