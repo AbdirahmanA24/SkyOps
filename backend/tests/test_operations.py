@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from test_health import request
 
+from app.auth import require_operator
 from app.database import get_engine, get_session
 from app.main import app
 from app.models import Aircraft, Disruption, Flight
@@ -32,10 +33,12 @@ def connection():
                 yield session
 
         app.dependency_overrides[get_session] = session_override
+        app.dependency_overrides[require_operator] = lambda: None
         try:
             yield connection
         finally:
             app.dependency_overrides.pop(get_session, None)
+            app.dependency_overrides.pop(require_operator, None)
             transaction.rollback()
 
 
@@ -211,6 +214,7 @@ def test_disruption_projection_and_manual_adjustments(connection):
     report = {"flightId": first["id"], "cause": "Weather", "delayMinutes": 30}
     disruption = send("POST", "/disruptions", report, 201)
     disruption_path = f"/disruptions/{disruption['id']}"
+    assert send("GET", disruption_path + "/impact") == [second["id"]]
     assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:00:00Z"
     send("PUT", disruption_path, {**report, "delayMinutes": 45})
     send("PUT", disruption_path, {**report, "delayMinutes": 45})
@@ -241,6 +245,7 @@ def test_disruption_projection_and_manual_adjustments(connection):
     assert send("GET", second_path)["adjustedDepartureUtc"] == second["departureUtc"]
     send("DELETE", adjustment_path, status=204)
     send("PUT", disruption_path, {**report, "status": "Resolved"})
+    assert send("GET", disruption_path + "/impact") == []
     assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T10:30:00Z"
     send("PUT", aircraft_path, {**aircraft, "turnaroundMinutes": 0})
     assert send("GET", second_path)["adjustedDepartureUtc"] == flight["arrivalUtc"]

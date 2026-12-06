@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from app.api.database import Database, commit, get_record
-from app.disruption_engine import lock_schedule
+from app.disruption_engine import load_rotation, lock_schedule, propagate
 from app.models import Disruption, Flight
 from app.schemas.operations import (
     DisruptionCreate,
@@ -49,6 +49,28 @@ def create_disruption(fields: DisruptionCreate, db: Database) -> Disruption:
 @router.get("/{disruption_id}", response_model=DisruptionResponse)
 def read_disruption(disruption_id: str, db: Database) -> Disruption:
     return get_record(db, Disruption, disruption_id)
+
+
+@router.get("/{disruption_id}/impact")
+def read_impact(disruption_id: str, db: Database) -> list[str]:
+    lock_schedule(db)
+    report = get_record(db, Disruption, disruption_id)
+    if report.status != "Active":
+        return []
+    aircraft = report.flight.aircraft
+    flights, delays = load_rotation(db, aircraft.id)
+    current = propagate(flights, delays, aircraft.turnaround_minutes)
+    delays.pop(report.flight_id, None)
+    baseline = {
+        timing.flight.id: timing.departure
+        for timing in propagate(flights, delays, aircraft.turnaround_minutes)
+    }
+    return [
+        timing.flight.id
+        for timing in current
+        if timing.flight.id != report.flight_id
+        and timing.departure > baseline[timing.flight.id]
+    ]
 
 
 @router.put("/{disruption_id}", response_model=DisruptionResponse)

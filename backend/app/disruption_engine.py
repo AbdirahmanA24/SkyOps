@@ -89,16 +89,19 @@ def recalculate(db: Session, aircraft_ids: set[str]) -> None:
         aircraft = db.get(Aircraft, aircraft_id)
         if aircraft is None:
             continue
-        flights = list(
-            db.scalars(select(Flight).where(Flight.aircraft_id == aircraft_id))
-        )
-        delays = dict(
-            db.execute(
-                select(Disruption.flight_id, Disruption.delay_minutes)
-                .join(Flight)
-                .where(Flight.aircraft_id == aircraft_id, Disruption.status == "Active")
-            ).all()
-        )
+        flights, delays = load_rotation(db, aircraft_id)
         for timing in propagate(flights, delays, aircraft.turnaround_minutes):
             timing.flight.adjusted_departure_utc = timing.departure
             timing.flight.adjusted_arrival_utc = timing.arrival
+
+
+def load_rotation(db: Session, aircraft_id: str) -> tuple[list[Flight], dict[str, int]]:
+    flights = list(db.scalars(select(Flight).where(Flight.aircraft_id == aircraft_id)))
+    delays = dict(
+        db.execute(
+            select(Disruption.flight_id, Disruption.delay_minutes)
+            .join(Flight)
+            .where(Flight.aircraft_id == aircraft_id, Disruption.status == "Active")
+        ).all()
+    )
+    return flights, delays

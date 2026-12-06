@@ -16,8 +16,13 @@ class DatabaseConfigurationError(RuntimeError):
 
 
 @lru_cache
-def get_engine():
+def load_settings() -> None:
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+
+@lru_cache
+def get_engine():
+    load_settings()
     try:
         url = make_url(os.environ.get("DATABASE_URL", ""))
     except (ArgumentError, ValueError):
