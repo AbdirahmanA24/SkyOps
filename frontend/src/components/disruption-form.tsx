@@ -58,7 +58,7 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
       </div>
       {availableFlights.length === 0 && (
         <p className="mt-3 text-sm text-slate-300">
-          There are no eligible flights. <Link href="/ops/flights" className="text-blue-300 underline">View the flight schedule</Link>.
+          There are no eligible flights. <Link href="/ops/flights" className="text-signal underline">View the flight schedule</Link>.
         </p>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}

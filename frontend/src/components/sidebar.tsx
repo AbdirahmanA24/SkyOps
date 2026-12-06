@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLink } from "@/components/brand-link";
 
 const navigation = [
   { href: "/ops", label: "Overview", mark: "▦" },
@@ -15,10 +16,7 @@ export function Sidebar() {
 
   return (
     <aside className="ops-sidebar sticky top-0 z-10 border-b px-4 md:flex md:h-dvh md:flex-col md:border-r md:border-b-0">
-      <Link href="/" className="flex h-15 w-fit items-center gap-2.5 text-xl font-semibold tracking-tight md:h-22">
-        <span aria-hidden="true" className="runway-mark" />
-        <span>SkyOps</span>
-      </Link>
+      <BrandLink className="h-15 md:h-22" />
       <p className="console-label mb-2 hidden px-2 md:block">Operations</p>
       <nav aria-label="Operations" className="grid grid-cols-4 gap-1 pb-3 md:grid-cols-1 md:gap-1.5">
         {navigation.map(({ href, label, mark }) => {

@@ -84,7 +84,7 @@ export function FlightForm({ flight, fleet, onSave, onCancel }: {
       </div>
       {fleet.length === 0 && (
         <p className="mt-3 text-sm text-slate-300">
-          <Link href="/ops/aircraft" className="text-blue-300 underline">Add an aircraft</Link> before scheduling a flight.
+          <Link href="/ops/aircraft" className="text-signal underline">Add an aircraft</Link> before scheduling a flight.
         </p>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}

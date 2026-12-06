@@ -15,8 +15,8 @@ const columns = ["Aircraft ID", "Registration", "Model", "Current location", "Op
 const controlClass = "ops-field";
 const statusColors: Record<AircraftStatus, string> = {
   Available: "bg-emerald-400/10 text-emerald-300",
-  "In flight": "bg-cyan-400/10 text-cyan-300",
-  Scheduled: "bg-blue-400/10 text-blue-300",
+  "In flight": "bg-signal/10 text-signal",
+  Scheduled: "bg-steel/10 text-steel",
   Maintenance: "bg-amber-400/10 text-amber-300",
 };
 

@@ -66,7 +66,7 @@ export function DisruptionManagement() {
               type="button"
               aria-pressed={view === status}
               onClick={() => setView(status)}
-              className={`rounded border px-3 py-2 font-mono text-xs font-semibold ${view === status ? "border-signal/40 bg-signal/10 text-signal" : "border-line text-muted hover:bg-slate-800"}`}
+              className={`rounded border px-3 py-2 font-mono text-xs font-semibold ${view === status ? "border-signal/40 bg-signal/10 text-signal" : "border-line text-muted hover:bg-signal/10"}`}
             >
               {status} ({status === "Active" ? activeCount : disruptions.length - activeCount})
             </button>

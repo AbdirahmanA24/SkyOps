@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "SkyOps",
   description: "Airline operations and flight disruption simulation.",
+  icons: { icon: "/images/skyops-mark.png" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

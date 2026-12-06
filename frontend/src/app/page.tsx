@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BrandLink } from "@/components/brand-link";
 import { RouteCode } from "@/components/route-code";
 import { SiteHeader } from "@/components/site-header";
 
@@ -16,29 +17,31 @@ const demoFlights = [
 
 export default function HomePage() {
   return (
-    <div className="bg-[#080f1c]">
+    <div className="bg-console">
       <SiteHeader />
       <main>
         <section aria-labelledby="hero-title" className="site-hero">
-          <Image
-            src="/images/skyops-hero.webp"
-            alt=""
-            fill
-            preload
-            sizes="100vw"
-            className="site-hero-image"
-          />
+          <div className="site-hero-art">
+            <Image
+              src="/images/skyops-hero.webp"
+              alt=""
+              fill
+              preload
+              sizes="(max-width: 639px) 880px, 100vw"
+              className="site-hero-image"
+            />
+          </div>
           <div className="site-width relative flex min-h-[38rem] items-center py-14 sm:min-h-[42rem]">
             <div className="max-w-[37rem]">
               <p className="site-kicker">Airline operations simulation</p>
-              <h1 id="hero-title" className="mt-5 text-[clamp(3rem,7vw,6rem)] leading-[.96] font-semibold tracking-[-.065em] text-white">
+              <h1 id="hero-title" className="site-hero-title mt-5 text-[clamp(3rem,7vw,6rem)] leading-[.96] font-semibold tracking-[-.065em]">
                 Stay ahead of disruption.
               </h1>
               <p className="mt-6 max-w-md text-base leading-7 text-slate-200 sm:text-lg">
                 Manage flight schedules and aircraft rotations, and see how a delay affects the rest of a simulated airline network.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/ops" className="site-cta site-cta-primary">Open operations console <span aria-hidden="true">↗</span></Link>
+                <Link href="/ops" className="site-cta site-cta-primary">Open operations console <span aria-hidden="true">→</span></Link>
                 <Link href="#demo" className="site-cta">View demo <span aria-hidden="true">↓</span></Link>
               </div>
             </div>
@@ -58,7 +61,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="demo" aria-labelledby="demo-title" className="border-y border-line bg-[#0d1726]">
+        <section id="demo" aria-labelledby="demo-title" className="site-demo border-y border-line">
           <div className="site-width grid gap-8 py-14 sm:py-20 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:gap-12">
             <div>
               <p className="site-kicker">Simulated scenario</p>
@@ -99,8 +102,8 @@ export default function HomePage() {
         </section>
       </main>
       <footer className="site-width flex flex-wrap items-center justify-between gap-4 py-8 text-sm">
-        <Link href="/" className="font-semibold">SkyOps</Link>
-        <Link href="/ops" className="text-muted hover:text-white">Operations console <span aria-hidden="true">↗</span></Link>
+        <BrandLink />
+        <Link href="/ops" className="text-muted hover:text-white">Operations console <span aria-hidden="true">→</span></Link>
       </footer>
     </div>
   );
