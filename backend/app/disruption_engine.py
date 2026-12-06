@@ -1,5 +1,7 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from sqlalchemy import DateTime, String, column, select, text, update, values
 from sqlalchemy.orm import Session
@@ -8,9 +10,18 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.models import Aircraft, Disruption, Flight
 
 
+class ScheduledFlight(Protocol):
+    id: str
+    status: str
+    departure_utc: datetime
+    arrival_utc: datetime
+    manual_departure_utc: datetime | None
+    manual_arrival_utc: datetime | None
+
+
 @dataclass(frozen=True)
-class FlightTiming:
-    flight: Flight
+class FlightTiming[FlightType: ScheduledFlight]:
+    flight: FlightType
     departure: datetime
     arrival: datetime
 
@@ -22,7 +33,9 @@ class ScheduleConflict:
     kind: str
 
 
-def planned_timing(flight: Flight) -> FlightTiming:
+def planned_timing[FlightType: ScheduledFlight](
+    flight: FlightType,
+) -> FlightTiming[FlightType]:
     return FlightTiming(
         flight,
         flight.manual_departure_utc or flight.departure_utc,
@@ -30,9 +43,9 @@ def planned_timing(flight: Flight) -> FlightTiming:
     )
 
 
-def propagate(
-    flights: list[Flight], delays: dict[str, int], turnaround_minutes: int
-) -> list[FlightTiming]:
+def propagate[FlightType: ScheduledFlight](
+    flights: Sequence[FlightType], delays: dict[str, int], turnaround_minutes: int
+) -> list[FlightTiming[FlightType]]:
     turnaround = timedelta(minutes=turnaround_minutes)
     available_at = None
     result = []
@@ -59,8 +72,30 @@ def propagate(
     return result
 
 
+def downstream_impact(
+    flights: Sequence[ScheduledFlight],
+    delays: dict[str, int],
+    turnaround_minutes: int,
+    disrupted_flight_id: str,
+) -> list[str]:
+    current = propagate(flights, delays, turnaround_minutes)
+    other_delays = {
+        key: delay for key, delay in delays.items() if key != disrupted_flight_id
+    }
+    baseline = {
+        timing.flight.id: timing.departure
+        for timing in propagate(flights, other_delays, turnaround_minutes)
+    }
+    return [
+        timing.flight.id
+        for timing in current
+        if timing.flight.id != disrupted_flight_id
+        and timing.departure > baseline[timing.flight.id]
+    ]
+
+
 def detect_conflicts(
-    timings: list[FlightTiming], turnaround_minutes: int
+    timings: Sequence[FlightTiming], turnaround_minutes: int
 ) -> list[ScheduleConflict]:
     ordered = sorted(
         (item for item in timings if item.flight.status != "Cancelled"),

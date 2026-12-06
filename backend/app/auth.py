@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.database import load_settings
 
 bearer = HTTPBearer(auto_error=False)
+DEMO_TOKEN_PREFIX = "skyops-demo-v1."
 
 
 async def require_operator(
@@ -16,7 +17,7 @@ async def require_operator(
     unauthorized = HTTPException(
         401, "Sign in to continue.", headers={"WWW-Authenticate": "Bearer"}
     )
-    if credentials is None:
+    if credentials is None or credentials.credentials.startswith(DEMO_TOKEN_PREFIX):
         raise unauthorized
 
     load_settings()
