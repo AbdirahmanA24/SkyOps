@@ -28,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-Set the matching Supabase URL and publishable key in the frontend. Set NEXT_PUBLIC_API_URL to http://127.0.0.1:8000 for local development. Open [SkyOps](http://localhost:3000/) and sign in with a confirmed Supabase user who has operator access. The API exposes [health](http://127.0.0.1:8000/health) and [Swagger](http://127.0.0.1:8000/docs). [Operator setup instructions](backend/README.md)
+Set the matching Supabase URL and publishable key in the frontend. Set NEXT_PUBLIC_API_URL to http://127.0.0.1:8000 for local development. Open the [public landing page](http://localhost:3000/) to view the sample scenario, or [sign in](http://localhost:3000/login) with a confirmed Supabase operator account to access the [operations console](http://localhost:3000/ops). The API exposes [health](http://127.0.0.1:8000/health) and [Swagger](http://127.0.0.1:8000/docs). [Operator setup instructions](backend/README.md)
 
 For local Docker development, run these from the project root. This passes the backend environment at runtime and binds the API port to loopback.
 

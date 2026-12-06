@@ -34,13 +34,13 @@ export function RecentFlights({ flights }: { flights: Flight[] }) {
     <section aria-labelledby="recent-flights" className="ops-panel">
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 id="recent-flights" className="font-semibold">Recent flights</h2>
-        <Link href="/flights" className="ops-action">All flights <span aria-hidden="true">→</span></Link>
+        <Link href="/ops/flights" className="ops-action">All flights <span aria-hidden="true">→</span></Link>
       </div>
       <div className="ops-scroll" role="region" aria-labelledby="recent-flights" tabIndex={0}>
         <table className="ops-table min-w-[19rem]" aria-labelledby="recent-flights">
           <thead>
             <tr>
-              {["Flight", "Route", "Dep. (UTC)", "Status"].map((label) => (
+              {["Flight", "Route", "Adj. dep. (UTC)", "Status"].map((label) => (
                 <th key={label} scope="col" className="px-2 py-3 font-medium first:pl-4 last:pr-4 sm:first:pl-5">{label}</th>
               ))}
             </tr>
@@ -97,7 +97,7 @@ export function ActiveDisruptions({ disruptions, flights }: { disruptions: Disru
         <p className="ops-empty">There are no active disruptions.</p>
       )}
       <div className="border-t border-line px-4 py-3 sm:px-5">
-        <Link href="/disruptions" className="ops-action">All disruptions <span aria-hidden="true">→</span></Link>
+        <Link href="/ops/disruptions" className="ops-action">All disruptions <span aria-hidden="true">→</span></Link>
       </div>
     </section>
   );

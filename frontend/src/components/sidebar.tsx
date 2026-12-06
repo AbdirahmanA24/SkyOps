@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navigation = [
-  { href: "/", label: "Overview", mark: "▦" },
-  { href: "/flights", label: "Flights", mark: "↗" },
-  { href: "/aircraft", label: "Aircraft", mark: "⌖" },
-  { href: "/disruptions", label: "Disruptions", mark: "◇" },
+  { href: "/ops", label: "Overview", mark: "▦" },
+  { href: "/ops/flights", label: "Flights", mark: "↗" },
+  { href: "/ops/aircraft", label: "Aircraft", mark: "⌖" },
+  { href: "/ops/disruptions", label: "Disruptions", mark: "◇" },
 ];
 
 export function Sidebar() {
@@ -22,7 +22,7 @@ export function Sidebar() {
       <p className="console-label mb-2 hidden px-2 md:block">Operations</p>
       <nav aria-label="Operations" className="grid grid-cols-4 gap-1 pb-3 md:grid-cols-1 md:gap-1.5">
         {navigation.map(({ href, label, mark }) => {
-          const active = href === "/" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+          const active = href === "/ops" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
           return (
             <Link

@@ -1,16 +1,13 @@
 "use client";
 
-import { createClient, type Session } from "@supabase/supabase-js";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Aircraft } from "@/lib/aircraft";
 import { operationsApi, type ApiFlight, type RotationConflicts, type ScheduleTimes } from "@/lib/api";
 import type { Disruption, DisruptionFields } from "@/lib/disruptions";
 import type { Flight, FlightFields } from "@/lib/flights";
-import { SignIn } from "@/components/sign-in";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const client = url && key ? createClient(url, key) : null;
+import { Sidebar } from "@/components/sidebar";
+import { supabase, useSession } from "@/lib/supabase-session";
 
 interface OperationsData {
   fleet: Aircraft[];
@@ -49,7 +46,7 @@ function LoadingOperations({ message }: { message: string }) {
 }
 
 async function authenticatedApi() {
-  const session = await client?.auth.getSession();
+  const session = await supabase?.auth.getSession();
   const token = session?.data.session?.access_token;
   if (!token) throw new Error("Your session expired. Sign in again.");
   return operationsApi(token);
@@ -61,40 +58,45 @@ async function loadOperations(api: ReturnType<typeof operationsApi>) {
 }
 
 export function OperationsProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const session = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!client) return;
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, current) => setSession(current));
-    return () => subscription.unsubscribe();
-  }, []);
+    if (session === null) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [pathname, router, session]);
 
   async function signOut() {
     setError("");
     try {
-      const result = await client?.auth.signOut({ scope: "local" });
+      const result = await supabase?.auth.signOut({ scope: "local" });
       if (result?.error) setError(result.error.message);
     } catch (error) {
       setError(errorMessage(error));
     }
   }
 
-  if (!client) return <p role="alert" className="py-6 text-rose-300">Configure the Supabase URL and publishable key to continue.</p>;
-  if (session === undefined) return <LoadingOperations message="Checking session…" />;
-  if (!session) return <SignIn client={client} />;
+  if (!supabase) return <main className="site-width py-6"><p role="alert" className="text-critical">SkyOps sign-in is unavailable. Check the Supabase configuration.</p></main>;
+  if (!session) return <main className="site-width"><LoadingOperations message={session === null ? "Opening sign-in…" : "Checking session…"} /></main>;
 
   return (
     <>
-      <div className="mb-3 flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-sm sm:gap-3">
-        <span className="console-label hidden sm:inline">Operations console</span>
-        {error && <span role="alert" className="text-rose-300">{error}</span>}
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          <span className="min-w-0 truncate text-xs text-muted" title={session.user.email}>{session.user.email}</span>
-          <button type="button" onClick={signOut} className="ops-button shrink-0">Sign out</button>
-        </div>
+      <a href="#operations-content" className="sr-only z-20 rounded bg-signal px-4 py-2 font-semibold text-console focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+      <div className="min-h-screen md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+        <Sidebar />
+        <main id="operations-content" className="mx-auto min-w-0 w-full max-w-[96rem] px-4 pb-10 sm:px-6 lg:px-8">
+          <div className="mb-3 flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-sm sm:gap-3">
+            <span className="console-label hidden sm:inline">Operations console</span>
+            {error && <span role="alert" className="text-rose-300">{error}</span>}
+            <div className="ml-auto flex min-w-0 items-center gap-3">
+              <span className="min-w-0 truncate text-xs text-muted" title={session.user.email}>{session.user.email}</span>
+              <button type="button" onClick={signOut} className="ops-button shrink-0">Sign out</button>
+            </div>
+          </div>
+          <OperationsSession key={session.user.id}>{children}</OperationsSession>
+        </main>
       </div>
-      <OperationsSession key={session.user.id}>{children}</OperationsSession>
     </>
   );
 }

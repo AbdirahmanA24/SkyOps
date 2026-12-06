@@ -1,14 +1,5 @@
-import type { Metadata } from "next";
-import { DisruptionManagement } from "@/components/disruption-management";
-import { PageHeader } from "@/components/page-header";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Disruptions | SkyOps" };
-
-export default function DisruptionsPage() {
-  return (
-    <>
-      <PageHeader title="Disruptions" />
-      <DisruptionManagement />
-    </>
-  );
+export default function LegacyRoute() {
+  redirect("/ops/disruptions");
 }

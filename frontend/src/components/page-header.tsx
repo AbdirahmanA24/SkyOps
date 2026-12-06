@@ -20,7 +20,7 @@ export async function PageHeader({ title, overview = false }: { title: string; o
   const today = new Date();
 
   return (
-    <header className={`ops-heading mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-5 sm:px-7 ${overview ? "min-h-33 py-6 sm:min-h-38" : "min-h-26 py-5"}`}>
+    <header className={`ops-heading mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-5 sm:px-7 ${overview ? "min-h-28 py-5 sm:min-h-32" : "min-h-26 py-5"}`}>
       <div>
         {overview && <p className="console-label mb-2 text-signal">Flight operations</p>}
         <h1 className={`font-semibold tracking-tight ${overview ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl"}`}>{title}</h1>
