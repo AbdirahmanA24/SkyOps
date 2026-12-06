@@ -35,8 +35,8 @@ export function DisruptionForm({ report, flights, flightsHref, onSave, onCancel 
       <h2 id="disruption-form-title" className="border-b border-line pb-3 text-xl font-semibold">
         {report ? "Edit disruption" : "Report disruption"}
       </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="min-w-0 text-sm text-slate-300 sm:col-span-2">
+      <div className="ops-form-grid mt-4 grid gap-4">
+        <label className="col-span-full min-w-0 text-sm text-slate-300">
           Affected flight
           <select name="flightId" defaultValue={report?.flightId ?? ""} className={controlClass} required disabled={report?.status === "Resolved"}>
             <option value="" disabled>Select flight</option>

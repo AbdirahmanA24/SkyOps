@@ -57,19 +57,19 @@ export function FlightSchedule() {
       {adjustingFlight && <ScheduleAdjustment key={adjustingFlight.id} flight={adjustingFlight} close={() => setAdjustingId(null)} />}
       <p role="status" className={notice ? "mb-3 text-sm text-slate-300" : "sr-only"}>{notice}</p>
       <section aria-labelledby="flight-schedule" className="ops-panel">
-        <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)] sm:px-5">
-          <label className="grid gap-1.5 text-sm text-slate-300">
+        <div className="ops-flight-filters grid grid-cols-2 gap-3 p-4 sm:px-5">
+          <label className="ops-flight-search col-span-full grid min-w-0 gap-1.5 text-sm text-slate-300">
             Search flights
             <input className={controlClass} type="search" placeholder="Flight number or airport code" value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
-          <label className="grid gap-1.5 text-sm text-slate-300">
+          <label className="grid min-w-0 gap-1.5 text-sm text-slate-300">
             Flight status
             <select className={controlClass} value={status} onChange={(event) => setStatus(event.target.value as FlightStatus | "All")}>
               <option value="All">All statuses</option>
               {flightStatuses.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
-          <label className="grid gap-1.5 text-sm text-slate-300">
+          <label className="grid min-w-0 gap-1.5 text-sm text-slate-300">
             Departure order
             <select className={controlClass} value={order} onChange={(event) => setOrder(event.target.value as DepartureOrder)}>
               <option value="earliest">Earliest first</option>

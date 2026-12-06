@@ -78,7 +78,7 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
     <OperationsSession key={session.user.id} getApi={authenticatedApi} manageInventory account={
       <>
         {error && <span role="alert" className="text-rose-300">{error}</span>}
-        <span className="min-w-0 truncate text-xs text-muted" title={session.user.email}>{session.user.email}</span>
+        <span className="min-w-0 text-xs text-muted wrap-anywhere">{session.user.email}</span>
         <button type="button" onClick={signOut} className="ops-button shrink-0">Sign out</button>
       </>
     }>
@@ -176,12 +176,12 @@ function OperationsSession({ children, getApi, manageInventory, account, demo }:
   return (
     <>
       <a href="#operations-content" className="sr-only z-20 rounded bg-signal px-4 py-2 font-semibold text-console focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-      <div className="min-h-screen md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
         <Sidebar demo={Boolean(demo)} />
-        <main id="operations-content" className="mx-auto min-w-0 w-full max-w-[96rem] px-4 pb-10 sm:px-6 lg:px-8">
+        <main id="operations-content" className="ops-content mx-auto min-w-0 w-full max-w-[96rem] px-4 pb-10 sm:px-6 xl:px-8">
           <div className="mb-3 flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-sm sm:gap-3">
             <span className="console-label hidden sm:inline">Operations console</span>
-            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
               {demo ? (
                 <>
                   <span className="rounded border border-steel/30 bg-steel/10 px-2 py-1 font-mono text-xs text-signal">Demo Mode</span>

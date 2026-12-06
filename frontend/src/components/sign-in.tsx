@@ -27,13 +27,13 @@ export function SignIn({ client }: { client: SupabaseClient }) {
   }
 
   return (
-    <div className="ops-panel mx-auto mt-7 grid max-w-4xl overflow-hidden md:mt-[12vh] lg:grid-cols-[1.05fr_1fr]">
-      <div className="radar-field flex min-h-36 flex-col justify-end border-b border-line p-6 lg:min-h-92 lg:border-r lg:border-b-0 lg:p-8">
+    <div className="ops-panel mx-auto mt-[clamp(1rem,7dvh,5rem)] grid max-w-4xl overflow-hidden md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="radar-field flex min-h-[clamp(7rem,20dvh,9rem)] flex-col justify-end border-b border-line p-5 md:border-r md:border-b-0 md:p-8">
         <span aria-hidden="true" className="radar-track" />
         <p className="console-label relative mb-2 text-signal">SkyOps simulation</p>
         <p className="relative max-w-64 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">Flight operations control</p>
       </div>
-      <form onSubmit={signIn} className="flex flex-col gap-4 p-6 sm:p-8 lg:justify-center">
+      <form onSubmit={signIn} className="flex min-w-0 flex-col gap-4 p-5 sm:p-8 md:justify-center">
         <div className="mb-1">
           <h1 className="text-2xl font-semibold tracking-tight">Sign in to SkyOps</h1>
           <p className="mt-1 text-sm text-muted">Use your operator account.</p>

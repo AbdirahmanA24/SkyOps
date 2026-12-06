@@ -18,10 +18,10 @@ const metricColors = {
 
 export function SummaryMetrics({ metrics }: { metrics: Metric[] }) {
   return (
-    <dl aria-label="Flight and fleet metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <dl aria-label="Flight and fleet metrics" className="ops-metrics grid grid-cols-2 gap-3">
       {metrics.map(({ label, value, tone = "neutral" }) => (
-        <div key={label} data-tone={tone} className="ops-panel ops-metric px-4 py-4 sm:px-5">
-          <dt className="console-label max-sm:pr-4">{label}</dt>
+        <div key={label} data-tone={tone} className="ops-panel ops-metric px-3 py-4 sm:px-5">
+          <dt className="console-label">{label}</dt>
           <dd className={`mt-3 font-mono text-3xl leading-none font-semibold tracking-tight tabular-nums sm:text-4xl ${metricColors[tone]}`}>{value}</dd>
         </div>
       ))}

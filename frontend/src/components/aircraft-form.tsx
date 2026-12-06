@@ -43,7 +43,7 @@ export function AircraftForm({ aircraft, onSave, onCancel }: {
       <h2 id="aircraft-form-title" ref={title} tabIndex={-1} className="font-semibold">
         {aircraft ? `Edit ${aircraft.id}` : "Add aircraft"}
       </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="ops-form-grid mt-4 grid gap-4">
         {fields.map(({ name, label, placeholder }) => (
           <label key={name} className="min-w-0 text-sm text-slate-300">
             {label}

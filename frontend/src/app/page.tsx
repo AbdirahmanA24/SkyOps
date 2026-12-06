@@ -27,20 +27,20 @@ export default function HomePage() {
               alt=""
               fill
               preload
-              sizes="(max-width: 639px) 880px, 100vw"
+              sizes="(max-width: 639px) 880px, (max-width: 1080px) 1080px, 100vw"
               className="site-hero-image"
             />
           </div>
-          <div className="site-width relative flex min-h-[38rem] items-center py-14 sm:min-h-[42rem]">
-            <div className="max-w-[37rem]">
+          <div className="site-width site-hero-layout relative flex items-center">
+            <div className="site-hero-copy min-w-0">
               <p className="site-kicker">Airline operations simulation</p>
-              <h1 id="hero-title" className="site-hero-title mt-5 text-[clamp(3rem,7vw,6rem)] leading-[.96] font-semibold tracking-[-.065em]">
+              <h1 id="hero-title" className="site-hero-title mt-5 leading-[.96] font-semibold tracking-[-.065em]">
                 Stay ahead of disruption.
               </h1>
               <p className="mt-6 max-w-md text-base leading-7 text-slate-200 sm:text-lg">
                 Manage flight schedules and aircraft rotations, and see how a delay affects the rest of a simulated airline network.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap items-stretch gap-3">
                 <Link href="/demo" className="site-cta site-cta-primary">Try Demo <span aria-hidden="true">→</span></Link>
                 <Link href="/ops" className="site-cta">Open operations console <span aria-hidden="true">→</span></Link>
               </div>
@@ -62,7 +62,7 @@ export default function HomePage() {
         </section>
 
         <section id="demo" aria-labelledby="demo-title" className="site-demo border-y border-line">
-          <div className="site-width grid gap-8 py-14 sm:py-20 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:gap-12">
+          <div className="site-width grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
             <div>
               <p className="site-kicker">Simulated scenario</p>
               <h2 id="demo-title" className="site-section-title mt-3">See how a delay travels.</h2>

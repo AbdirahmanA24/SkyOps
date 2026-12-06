@@ -35,9 +35,9 @@ export function ScheduleAdjustment({ flight, close }: { flight: ApiFlight; close
             <span className="font-mono text-xs text-muted">{flight.aircraftId}</span>
           </div>
         </header>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label>Departure (UTC)<input required name="departure" type="datetime-local" className={field} defaultValue={(flight.manualDepartureUtc ?? flight.departureUtc).slice(0, 16)} /></label>
-          <label>Arrival (UTC)<input required name="arrival" type="datetime-local" className={field} defaultValue={(flight.manualArrivalUtc ?? flight.arrivalUtc).slice(0, 16)} /></label>
+        <div className="ops-form-grid grid gap-3">
+          <label className="min-w-0">Departure (UTC)<input required name="departure" type="datetime-local" className={field} defaultValue={(flight.manualDepartureUtc ?? flight.departureUtc).slice(0, 16)} /></label>
+          <label className="min-w-0">Arrival (UTC)<input required name="arrival" type="datetime-local" className={field} defaultValue={(flight.manualArrivalUtc ?? flight.arrivalUtc).slice(0, 16)} /></label>
         </div>
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4 text-sm">

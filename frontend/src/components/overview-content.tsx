@@ -19,7 +19,7 @@ export function OverviewContent() {
           { label: "Active Aircraft", value: countActiveAircraft(fleet) },
         ]}
       />
-      <div className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+      <div className="ops-overview-panels mt-5 grid items-start gap-4">
         <RecentFlights flights={summary.recentFlights} href={basePath + "/flights"} />
         <ActiveDisruptions disruptions={disruptions.filter(({ status }) => status === "Active")} flights={flights} href={basePath + "/disruptions"} />
       </div>
