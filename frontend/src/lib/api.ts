@@ -25,18 +25,49 @@ export interface RotationConflicts {
   adjusted: ScheduleConflict[];
 }
 
-const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+function apiOrigin() {
+  const value = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!value) throw new Error("The SkyOps API URL is missing. Set NEXT_PUBLIC_API_URL and rebuild the frontend.");
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("NEXT_PUBLIC_API_URL must be a valid API origin.");
+  }
+
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const localFrontend = typeof window === "undefined" ||
+    ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  const secure = url.protocol === "https:" || (url.protocol === "http:" && loopback && localFrontend);
+  if (!secure || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("NEXT_PUBLIC_API_URL must be an HTTPS origin. HTTP is allowed for local development only.");
+  }
+
+  return url.origin;
+}
 
 export async function apiRequest<T>(token: string, path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(baseUrl + path, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
+  const url = apiOrigin() + path;
+  const signal = AbortSignal.timeout(35_000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      redirect: "error",
+      signal,
+    });
+  } catch {
+    const reason = signal.aborted ? "The SkyOps API timed out." : "Could not reach the SkyOps API.";
+    const nextStep = method === "GET" ? " Try again shortly." : " Refresh and check whether the change was saved before retrying.";
+    throw new Error(reason + nextStep);
+  }
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     const detail = payload?.detail;
