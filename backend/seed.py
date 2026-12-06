@@ -5,10 +5,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import DatabaseConfigurationError, get_engine
+from app.disruption_engine import lock_schedule, recalculate
 from app.models import Aircraft, Disruption, Flight
 
 
 def seed(db: Session) -> None:
+    lock_schedule(db)
     fleet = [
         {
             "id": "SIM-201",
@@ -35,8 +37,10 @@ def seed(db: Session) -> None:
     legs = [
         ("sim-418", "SK 418", "ORD", "LGA", "SIM-201", "14:00", "16:15"),
         ("sim-419", "SK 419", "LGA", "ORD", "SIM-201", "17:20", "19:55"),
+        ("sim-420", "SK 420", "ORD", "MSP", "SIM-201", "20:45", "22:15"),
         ("sim-207", "SK 207", "DFW", "DEN", "SIM-202", "15:15", "17:15"),
         ("sim-208", "SK 208", "DEN", "DFW", "SIM-202", "18:15", "20:10"),
+        ("sim-209", "SK 209", "DFW", "MSP", "SIM-202", "19:55", "22:10"),
     ]
     flights = [
         {
@@ -73,6 +77,7 @@ def seed(db: Session) -> None:
         db.execute(
             insert(model).values(records).on_conflict_do_nothing(index_elements=["id"])
         )
+    recalculate(db, {aircraft["id"] for aircraft in fleet})
 
 
 if __name__ == "__main__":

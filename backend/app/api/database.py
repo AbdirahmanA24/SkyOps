@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_session
+from app.disruption_engine import recalculate
 from app.models import Base
 
 Database = Annotated[Session, Depends(get_session)]
@@ -27,9 +28,16 @@ def get_record[Record: Base](
     return record
 
 
-def commit(db: Session) -> None:
+def commit(db: Session, aircraft_ids: set[str] | None = None) -> None:
     try:
+        if aircraft_ids:
+            recalculate(db, aircraft_ids)
         db.commit()
+    except OverflowError:
+        db.rollback()
+        raise HTTPException(
+            422, "Adjusted times exceed the supported date range."
+        ) from None
     except IntegrityError as error:
         db.rollback()
         constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)

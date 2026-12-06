@@ -139,7 +139,11 @@ def test_seed_is_idempotent(connection):
     with Session(connection, join_transaction_mode="create_savepoint") as session:
         seed(session)
         sample = session.get(Aircraft, "SIM-201")
-        assert len(sample.flights) == 2
+        assert len(sample.flights) == 3
+        assert session.get(Flight, "sim-419").adjusted_departure_utc.hour == 17
+        assert session.get(Flight, "sim-419").adjusted_departure_utc.minute == 45
+        assert session.get(Flight, "sim-420").adjusted_departure_utc.hour == 21
+        assert session.get(Flight, "sim-420").adjusted_departure_utc.minute == 5
         sample.model = "Keep this edit"
         session.flush()
         before = tuple(
@@ -154,3 +158,111 @@ def test_seed_is_idempotent(connection):
         assert before == after
         session.refresh(sample)
         assert sample.model == "Keep this edit"
+
+
+def test_disruption_projection_and_manual_adjustments(connection):
+    key = uuid4().hex[:10].upper()
+    aircraft = {
+        "id": f"TEST-{key}",
+        "registration": f"N{key}",
+        "model": "Airbus A320neo",
+        "location": "ORD",
+        "status": "Scheduled",
+        "turnaroundMinutes": 30,
+    }
+    aircraft_path = f"/aircraft/{aircraft['id']}"
+    send("POST", "/aircraft", aircraft, 201)
+    flight = {
+        "number": "SK 911",
+        "origin": "ORD",
+        "destination": "DEN",
+        "aircraftId": aircraft["id"],
+        "departureUtc": "2026-12-05T09:00:00Z",
+        "arrivalUtc": "2026-12-05T10:00:00Z",
+        "status": "Scheduled",
+    }
+    first = send("POST", "/flights", flight, 201)
+    second = send(
+        "POST",
+        "/flights",
+        {
+            **flight,
+            "number": "SK 912",
+            "origin": "DEN",
+            "destination": "ORD",
+            "departureUtc": "2026-12-05T09:45:00Z",
+            "arrivalUtc": "2026-12-05T10:45:00Z",
+        },
+        201,
+    )
+    first_path = f"/flights/{first['id']}"
+    second_path = f"/flights/{second['id']}"
+    conflicts = send("GET", aircraft_path + "/conflicts")
+    assert conflicts["planned"] == [
+        {
+            "firstFlightId": first["id"],
+            "secondFlightId": second["id"],
+            "kind": "Overlap",
+        }
+    ]
+    assert conflicts["adjusted"] == []
+    assert second["adjustedDepartureUtc"] == "2026-12-05T10:30:00Z"
+
+    report = {"flightId": first["id"], "cause": "Weather", "delayMinutes": 30}
+    disruption = send("POST", "/disruptions", report, 201)
+    disruption_path = f"/disruptions/{disruption['id']}"
+    assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:00:00Z"
+    send("PUT", disruption_path, {**report, "delayMinutes": 45})
+    send("PUT", disruption_path, {**report, "delayMinutes": 45})
+    assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:15:00Z"
+
+    other_report = {
+        "flightId": second["id"],
+        "cause": "Crew availability",
+        "delayMinutes": 110,
+    }
+    other = send("POST", "/disruptions", other_report, 201)
+    assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:35:00Z"
+    send("PUT", f"/disruptions/{other['id']}", {**other_report, "status": "Resolved"})
+    assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:15:00Z"
+
+    adjustment_path = first_path + "/schedule-adjustment"
+    adjusted = send(
+        "PUT",
+        adjustment_path,
+        {
+            "departureUtc": "2026-12-05T07:15:00Z",
+            "arrivalUtc": "2026-12-05T08:15:00Z",
+        },
+    )
+    assert adjusted["departureUtc"] == flight["departureUtc"]
+    assert adjusted["manualDepartureUtc"] == "2026-12-05T07:15:00Z"
+    assert adjusted["adjustedArrivalUtc"] == "2026-12-05T09:00:00Z"
+    assert send("GET", second_path)["adjustedDepartureUtc"] == second["departureUtc"]
+    send("DELETE", adjustment_path, status=204)
+    send("PUT", disruption_path, {**report, "status": "Resolved"})
+    assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T10:30:00Z"
+    send("PUT", aircraft_path, {**aircraft, "turnaroundMinutes": 0})
+    assert send("GET", second_path)["adjustedDepartureUtc"] == flight["arrivalUtc"]
+
+    edge = send(
+        "POST",
+        "/flights",
+        {
+            **flight,
+            "departureUtc": "9999-12-31T23:00:00Z",
+            "arrivalUtc": "9999-12-31T23:30:00Z",
+        },
+        201,
+    )
+    send(
+        "POST",
+        "/disruptions",
+        {**report, "flightId": edge["id"], "delayMinutes": 60},
+        422,
+    )
+    assert (
+        send("GET", f"/flights/{edge['id']}")["adjustedDepartureUtc"]
+        == edge["departureUtc"]
+    )
+    assert all(item["flightId"] != edge["id"] for item in send("GET", "/disruptions"))

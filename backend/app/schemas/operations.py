@@ -68,24 +68,21 @@ class AircraftFields(ApiSchema):
 
 class AircraftCreate(AircraftFields):
     id: AircraftId
+    turnaround_minutes: Annotated[int, Field(strict=True, ge=0, le=1440)] = 45
 
 
 class AircraftUpdate(AircraftFields):
     id: AircraftId | None = None
+    turnaround_minutes: Annotated[int, Field(strict=True, ge=0, le=1440)] | None = None
 
 
 class AircraftResponse(AircraftCreate):
     pass
 
 
-class FlightFields(ApiSchema):
-    number: FlightNumber
-    origin: Airport
-    destination: Airport
-    aircraft_id: AircraftId
+class ScheduleTimes(ApiSchema):
     departure_utc: UtcDateTime
     arrival_utc: UtcDateTime
-    status: FlightStatus
 
     @model_validator(mode="after")
     def validate_times(self) -> Self:
@@ -94,8 +91,26 @@ class FlightFields(ApiSchema):
         return self
 
 
+class FlightFields(ScheduleTimes):
+    number: FlightNumber
+    origin: Airport
+    destination: Airport
+    aircraft_id: AircraftId
+    status: FlightStatus
+
+
 class FlightResponse(FlightFields):
     id: str
+    manual_departure_utc: UtcDateTime | None
+    manual_arrival_utc: UtcDateTime | None
+    adjusted_departure_utc: UtcDateTime | None
+    adjusted_arrival_utc: UtcDateTime | None
+
+    @model_validator(mode="after")
+    def fill_adjusted_times(self) -> Self:
+        self.adjusted_departure_utc = self.adjusted_departure_utc or self.departure_utc
+        self.adjusted_arrival_utc = self.adjusted_arrival_utc or self.arrival_utc
+        return self
 
 
 class DisruptionFields(ApiSchema):
@@ -118,3 +133,14 @@ class DisruptionResponse(DisruptionFields):
     id: str
     reported_utc: UtcDateTime
     status: DisruptionStatus
+
+
+class ConflictResponse(ApiSchema):
+    first_flight_id: str
+    second_flight_id: str
+    kind: Literal["Overlap", "Insufficient turnaround"]
+
+
+class RotationConflicts(ApiSchema):
+    planned: list[ConflictResponse]
+    adjusted: list[ConflictResponse]
