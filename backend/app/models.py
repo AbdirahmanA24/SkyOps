@@ -20,6 +20,9 @@ class Aircraft(Base):
     __tablename__ = "aircraft"
     __table_args__ = (
         CheckConstraint(
+            "turnaround_minutes BETWEEN 0 AND 1440", name="ck_aircraft_turnaround"
+        ),
+        CheckConstraint(
             "registration = upper(btrim(registration)) AND length(registration) > 0",
             name="ck_aircraft_registration",
         ),
@@ -35,6 +38,7 @@ class Aircraft(Base):
     model: Mapped[str] = mapped_column(String(100))
     location: Mapped[str] = mapped_column(String(3))
     status: Mapped[str] = mapped_column(String(16))
+    turnaround_minutes: Mapped[int] = mapped_column(server_default="45")
     flights: Mapped[list["Flight"]] = relationship(
         back_populates="aircraft", passive_deletes="all"
     )
@@ -43,6 +47,15 @@ class Aircraft(Base):
 class Flight(Base):
     __tablename__ = "flights"
     __table_args__ = (
+        *(
+            CheckConstraint(
+                f"({prefix}_departure_utc IS NULL AND {prefix}_arrival_utc IS NULL) OR "
+                f"({prefix}_departure_utc IS NOT NULL AND {prefix}_arrival_utc IS NOT NULL "
+                f"AND {prefix}_arrival_utc > {prefix}_departure_utc)",
+                name=f"ck_flights_{prefix}_times",
+            )
+            for prefix in ("manual", "adjusted")
+        ),
         CheckConstraint("arrival_utc > departure_utc", name="ck_flights_times"),
         CheckConstraint(
             "origin ~ '^[A-Z]{3}$' AND destination ~ '^[A-Z]{3}$'",
@@ -65,6 +78,16 @@ class Flight(Base):
     )
     departure_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     arrival_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    manual_departure_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    manual_arrival_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    adjusted_departure_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    adjusted_arrival_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     status: Mapped[str] = mapped_column(String(16))
     aircraft: Mapped[Aircraft] = relationship(back_populates="flights")
     disruptions: Mapped[list["Disruption"]] = relationship(

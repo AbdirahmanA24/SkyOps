@@ -1,0 +1,104 @@
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from app.models import Aircraft, Disruption, Flight
+
+
+@dataclass(frozen=True)
+class FlightTiming:
+    flight: Flight
+    departure: datetime
+    arrival: datetime
+
+
+@dataclass(frozen=True)
+class ScheduleConflict:
+    first_flight_id: str
+    second_flight_id: str
+    kind: str
+
+
+def planned_timing(flight: Flight) -> FlightTiming:
+    return FlightTiming(
+        flight,
+        flight.manual_departure_utc or flight.departure_utc,
+        flight.manual_arrival_utc or flight.arrival_utc,
+    )
+
+
+def propagate(
+    flights: list[Flight], delays: dict[str, int], turnaround_minutes: int
+) -> list[FlightTiming]:
+    turnaround = timedelta(minutes=turnaround_minutes)
+    available_at = None
+    result = []
+    planned = sorted(
+        map(planned_timing, flights), key=lambda item: (item.departure, item.flight.id)
+    )
+
+    for timing in planned:
+        flight = timing.flight
+        if flight.status == "Cancelled":
+            result.append(timing)
+            continue
+        departure, arrival = timing.departure, timing.arrival
+        if flight.status != "Completed":
+            departure += timedelta(minutes=delays.get(flight.id, 0))
+            if available_at is not None:
+                departure = max(departure, available_at + turnaround)
+            arrival = departure + (timing.arrival - timing.departure)
+        available_at = (
+            max(available_at, arrival) if available_at is not None else arrival
+        )
+        result.append(FlightTiming(flight, departure, arrival))
+
+    return result
+
+
+def detect_conflicts(
+    timings: list[FlightTiming], turnaround_minutes: int
+) -> list[ScheduleConflict]:
+    ordered = sorted(
+        (item for item in timings if item.flight.status != "Cancelled"),
+        key=lambda item: (item.departure, item.flight.id),
+    )
+    turnaround = timedelta(minutes=turnaround_minutes)
+    conflicts = []
+    for index, first in enumerate(ordered):
+        for second_index in range(index + 1, len(ordered)):
+            second = ordered[second_index]
+            gap = second.departure - first.arrival
+            if gap >= turnaround:
+                break
+            kind = "Overlap" if gap < timedelta() else "Insufficient turnaround"
+            conflicts.append(ScheduleConflict(first.flight.id, second.flight.id, kind))
+    return conflicts
+
+
+def lock_schedule(db: Session) -> None:
+    # All schedule writers take this transaction lock before reading a rotation.
+    db.execute(text("SELECT pg_advisory_xact_lock(1397442895, 1)"))
+
+
+def recalculate(db: Session, aircraft_ids: set[str]) -> None:
+    db.flush()
+    for aircraft_id in sorted(aircraft_ids):
+        aircraft = db.get(Aircraft, aircraft_id)
+        if aircraft is None:
+            continue
+        flights = list(
+            db.scalars(select(Flight).where(Flight.aircraft_id == aircraft_id))
+        )
+        delays = dict(
+            db.execute(
+                select(Disruption.flight_id, Disruption.delay_minutes)
+                .join(Flight)
+                .where(Flight.aircraft_id == aircraft_id, Disruption.status == "Active")
+            ).all()
+        )
+        for timing in propagate(flights, delays, aircraft.turnaround_minutes):
+            timing.flight.adjusted_departure_utc = timing.departure
+            timing.flight.adjusted_arrival_utc = timing.arrival
