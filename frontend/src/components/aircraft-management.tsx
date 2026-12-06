@@ -21,7 +21,7 @@ const statusColors: Record<AircraftStatus, string> = {
 };
 
 export function AircraftManagement() {
-  const { fleet, projectedFlights, saveAircraft, deleteAircraft } = useOperations();
+  const { fleet, projectedFlights, inventory } = useOperations();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<AircraftStatus | "All">("All");
   const [editor, setEditor] = useState<Aircraft | "new" | null>(null);
@@ -31,7 +31,8 @@ export function AircraftManagement() {
   const visibleAircraft = selectAircraft(fleet, query, status);
 
   async function handleSave(fields: Aircraft) {
-    const error = await saveAircraft(fields, editor && editor !== "new" ? editor.id : undefined);
+    if (!inventory) return;
+    const error = await inventory.saveAircraft(fields, editor && editor !== "new" ? editor.id : undefined);
     if (error) return error;
 
     setNotice(`${fields.id.trim().toUpperCase()} saved.`);
@@ -40,9 +41,10 @@ export function AircraftManagement() {
   }
 
   async function handleDelete(id: string, hasAssignments: boolean) {
+    if (!inventory) return;
     if (!hasAssignments && !window.confirm(`Delete ${id} from the fleet?`)) return;
 
-    const error = await deleteAircraft(id);
+    const error = await inventory.deleteAircraft(id);
     if (error) {
       setNotice("");
       setDeleteError(`${id}: ${error}`);
@@ -58,7 +60,7 @@ export function AircraftManagement() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="fleet" className="font-semibold">Aircraft fleet</h2>
-        <button type="button" onClick={() => setEditor("new")} className="ops-primary">Add aircraft</button>
+        {inventory && <button type="button" onClick={() => setEditor("new")} className="ops-primary">Add aircraft</button>}
       </div>
       {editor && (
         <AircraftForm
@@ -111,9 +113,9 @@ export function AircraftManagement() {
                       <td className="px-2 py-3.5"><StatusBadge label={aircraft.status} color={statusColors[aircraft.status]} /></td>
                       <td className="px-2 py-3.5"><AssignedSchedule schedule={schedule} /></td>
                       <td className="whitespace-nowrap py-3.5 pr-4 pl-2">
-                        <button type="button" onClick={() => setEditor(aircraft)} aria-label={`Edit ${aircraft.id}`} className="mr-3 ops-action">Edit</button>
+                        {inventory && <button type="button" onClick={() => setEditor(aircraft)} aria-label={`Edit ${aircraft.id}`} className="mr-3 ops-action">Edit</button>}
                         <button type="button" onClick={() => setConflictAircraft(aircraft.id)} aria-label={`Conflicts for ${aircraft.id}`} className="mr-3 ops-action">Conflicts</button>
-                        <button type="button" onClick={() => handleDelete(aircraft.id, schedule.length > 0)} aria-label={`Delete ${aircraft.id}`} className="ops-action text-critical">Delete</button>
+                        {inventory && <button type="button" onClick={() => handleDelete(aircraft.id, schedule.length > 0)} aria-label={`Delete ${aircraft.id}`} className="ops-action text-critical">Delete</button>}
                       </td>
                     </tr>
                   );

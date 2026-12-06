@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -41,6 +42,7 @@ export function SignIn({ client }: { client: SupabaseClient }) {
         <label className="block text-sm text-slate-200">Password<input name="password" type="password" autoComplete="current-password" required className="ops-field mt-1.5" /></label>
         {error && <p role="alert" className="rounded border border-critical/25 bg-critical/10 p-3 text-sm text-critical">{error}</p>}
         <button disabled={pending} className="ops-primary mt-1">{pending ? "Signing in…" : "Sign in"}</button>
+        <Link href="/demo" className="ops-button">Try Demo <span aria-hidden="true">→</span></Link>
       </form>
     </div>
   );

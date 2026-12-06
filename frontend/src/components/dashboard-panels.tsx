@@ -29,12 +29,12 @@ export function SummaryMetrics({ metrics }: { metrics: Metric[] }) {
   );
 }
 
-export function RecentFlights({ flights }: { flights: Flight[] }) {
+export function RecentFlights({ flights, href }: { flights: Flight[]; href: string }) {
   return (
     <section aria-labelledby="recent-flights" className="ops-panel">
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 id="recent-flights" className="font-semibold">Recent flights</h2>
-        <Link href="/ops/flights" className="ops-action">All flights <span aria-hidden="true">→</span></Link>
+        <Link href={href} className="ops-action">All flights <span aria-hidden="true">→</span></Link>
       </div>
       <div className="ops-scroll" role="region" aria-labelledby="recent-flights" tabIndex={0}>
         <table className="ops-table min-w-[19rem]" aria-labelledby="recent-flights">
@@ -64,7 +64,7 @@ export function RecentFlights({ flights }: { flights: Flight[] }) {
   );
 }
 
-export function ActiveDisruptions({ disruptions, flights }: { disruptions: Disruption[]; flights: Flight[] }) {
+export function ActiveDisruptions({ disruptions, flights, href }: { disruptions: Disruption[]; flights: Flight[]; href: string }) {
   return (
     <section aria-labelledby="active-disruptions" className="ops-panel">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
@@ -97,7 +97,7 @@ export function ActiveDisruptions({ disruptions, flights }: { disruptions: Disru
         <p className="ops-empty">There are no active disruptions.</p>
       )}
       <div className="border-t border-line px-4 py-3 sm:px-5">
-        <Link href="/ops/disruptions" className="ops-action">All disruptions <span aria-hidden="true">→</span></Link>
+        <Link href={href} className="ops-action">All disruptions <span aria-hidden="true">→</span></Link>
       </div>
     </section>
   );

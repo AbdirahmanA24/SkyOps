@@ -13,7 +13,7 @@ const controlClass = "ops-field";
 const columns = ["Flight", "Route", "Aircraft ID", "Projected departure (UTC)", "Projected arrival (UTC)", "Status", "Actions"];
 
 export function FlightSchedule() {
-  const { fleet, flights, projectedFlights, disruptions, saveFlight, deleteFlight } = useOperations();
+  const { fleet, flights, projectedFlights, disruptions, inventory } = useOperations();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<FlightStatus | "All">("All");
   const [order, setOrder] = useState<DepartureOrder>("earliest");
@@ -24,20 +24,22 @@ export function FlightSchedule() {
   const visibleFlights = selectFlights(projectedFlights, query, status, order);
 
   async function handleSave(fields: FlightFields) {
-    const error = await saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
+    if (!inventory) return;
+    const error = await inventory.saveFlight(fields, editor && editor !== "new" ? editor.id : undefined);
     if (error) return error;
     setNotice(`${fields.number} saved.`);
     setEditor(null);
   }
 
   async function handleDelete(flight: Flight) {
+    if (!inventory) return;
     const hasReports = disruptions.some(({ flightId }) => flightId === flight.id);
     const message = hasReports
       ? `Delete ${flight.number} and its disruption reports?`
       : `Delete ${flight.number} from the flight schedule?`;
     if (!window.confirm(message)) return;
 
-    const error = await deleteFlight(flight.id);
+    const error = await inventory.deleteFlight(flight.id);
     if (error) { setNotice(error); return; }
     if (editor && editor !== "new" && editor.id === flight.id) setEditor(null);
     setNotice(`${flight.number} deleted.`);
@@ -47,9 +49,9 @@ export function FlightSchedule() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="flight-schedule" className="font-semibold">Flight schedule</h2>
-        <button type="button" onClick={() => { setAdjustingId(null); setEditor("new"); }} className="ops-primary">
+        {inventory && <button type="button" onClick={() => { setAdjustingId(null); setEditor("new"); }} className="ops-primary">
           Add flight
-        </button>
+        </button>}
       </div>
       {editor && <FlightForm key={editor === "new" ? "new" : editor.id} flight={editor === "new" ? undefined : editor} fleet={fleet} onSave={handleSave} onCancel={() => setEditor(null)} />}
       {adjustingFlight && <ScheduleAdjustment key={adjustingFlight.id} flight={adjustingFlight} close={() => setAdjustingId(null)} />}
@@ -112,9 +114,9 @@ export function FlightSchedule() {
                         )}
                       </td>
                       <td className="whitespace-nowrap pr-4 pl-2">
-                        <button type="button" onClick={() => { setAdjustingId(null); setEditor(scheduledFlight); }} aria-label={`Edit ${flight.number}`} className="mr-3 ops-action">Edit</button>
+                        {inventory && <button type="button" onClick={() => { setAdjustingId(null); setEditor(scheduledFlight); }} aria-label={`Edit ${flight.number}`} className="mr-3 ops-action">Edit</button>}
                         <button type="button" onClick={() => { setEditor(null); setAdjustingId(flight.id); }} aria-label={`Adjust ${flight.number}`} className="mr-3 ops-action">Adjust</button>
-                        <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="ops-action text-critical">Delete</button>
+                        {inventory && <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="ops-action text-critical">Delete</button>}
                       </td>
                     </tr>
                   );

@@ -7,9 +7,10 @@ import { sortFlights, type Flight } from "@/lib/flights";
 
 const controlClass = "mt-1.5 ops-field";
 
-export function DisruptionForm({ report, flights, onSave, onCancel }: {
+export function DisruptionForm({ report, flights, flightsHref, onSave, onCancel }: {
   report?: Disruption;
   flights: Flight[];
+  flightsHref: string;
   onSave: (fields: DisruptionFields) => Promise<string | undefined>;
   onCancel: () => void;
 }) {
@@ -58,7 +59,7 @@ export function DisruptionForm({ report, flights, onSave, onCancel }: {
       </div>
       {availableFlights.length === 0 && (
         <p className="mt-3 text-sm text-slate-300">
-          There are no eligible flights. <Link href="/ops/flights" className="text-signal underline">View the flight schedule</Link>.
+          There are no eligible flights. <Link href={flightsHref} className="text-signal underline">View the flight schedule</Link>.
         </p>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}

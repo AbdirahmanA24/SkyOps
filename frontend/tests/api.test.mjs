@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import process from "node:process";
 import test from "node:test";
-import { apiRequest } from "../src/lib/api.ts";
+import { ApiError, apiRequest, operationsApi } from "../src/lib/api.ts";
 
 function configure(t, url) {
   const previous = process.env.NEXT_PUBLIC_API_URL;
@@ -45,4 +45,37 @@ test("timeouts report an unavailable API and preserve safe retry guidance", asyn
   t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
   t.mock.method(globalThis, "fetch", async (_url, options) => { options.signal.throwIfAborted(); });
   await assert.rejects(apiRequest("test-token", "/flights"), /timed out.*Try again shortly/);
+});
+
+test("guest start sends no credentials and expired demo requests preserve their status", async (t) => {
+  configure(t, "https://skyops-api.example.test");
+  const fetch = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://skyops-api.example.test/demo/session");
+    assert.equal(options.cache, "no-store");
+    if (options.method === "POST") {
+      assert.equal(options.headers.Authorization, undefined);
+      return Response.json({ token: "guest-fixture" }, { status: 201 });
+    }
+    assert.equal(options.headers.Authorization, "Bearer guest-fixture");
+    return Response.json({ detail: "Demo session is invalid or expired." }, { status: 401 });
+  });
+  assert.deepEqual(await apiRequest(null, "/demo/session", "POST"), { token: "guest-fixture" });
+  await assert.rejects(apiRequest("guest-fixture", "/demo/session"), (error) => error instanceof ApiError && error.status === 401);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("operator snapshots and inventory mutations retain their protected API routes", async (t) => {
+  configure(t, "https://skyops-api.example.test");
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer operator-fixture");
+    requests.push([new URL(url).pathname, options.method]);
+    return options.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json([]);
+  });
+  const operator = operationsApi("operator-fixture");
+  assert.deepEqual(await operator.snapshot(), { fleet: [], flights: [], disruptions: [] });
+  await operator.inventory.deleteFlight("example-flight");
+  assert.deepEqual(requests, [
+    ["/aircraft", "GET"], ["/flights", "GET"], ["/disruptions", "GET"], ["/flights/example-flight", "DELETE"],
+  ]);
 });

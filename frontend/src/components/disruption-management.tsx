@@ -14,7 +14,7 @@ import type { Disruption, DisruptionFields } from "@/lib/disruptions";
 const columns = ["Affected flight", "Disruption", "Aircraft", "Projected departure (UTC)", "Downstream impact", "Actions"];
 
 export function DisruptionManagement() {
-  const { fleet, flights, disruptions, saveDisruption, resolveDisruption } = useOperations();
+  const { basePath, fleet, flights, disruptions, saveDisruption, resolveDisruption } = useOperations();
   const [view, setView] = useState<Disruption["status"]>("Active");
   const [editor, setEditor] = useState<Disruption | "new" | null>(null);
   const [notice, setNotice] = useState("");
@@ -52,6 +52,7 @@ export function DisruptionManagement() {
             key={editor === "new" ? "new" : editor.id}
             report={editor === "new" ? undefined : editor}
             flights={flights}
+            flightsHref={basePath + "/flights"}
             onSave={handleSave}
             onCancel={() => setEditor(null)}
           />

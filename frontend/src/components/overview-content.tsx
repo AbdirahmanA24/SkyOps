@@ -6,7 +6,7 @@ import { countActiveAircraft } from "@/lib/aircraft";
 import { summarizeFlights } from "@/lib/flights";
 
 export function OverviewContent() {
-  const { fleet, flights, projectedFlights, disruptions } = useOperations();
+  const { basePath, fleet, flights, projectedFlights, disruptions } = useOperations();
   const summary = summarizeFlights(projectedFlights);
 
   return (
@@ -20,8 +20,8 @@ export function OverviewContent() {
         ]}
       />
       <div className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
-        <RecentFlights flights={summary.recentFlights} />
-        <ActiveDisruptions disruptions={disruptions.filter(({ status }) => status === "Active")} flights={flights} />
+        <RecentFlights flights={summary.recentFlights} href={basePath + "/flights"} />
+        <ActiveDisruptions disruptions={disruptions.filter(({ status }) => status === "Active")} flights={flights} href={basePath + "/disruptions"} />
       </div>
     </>
   );

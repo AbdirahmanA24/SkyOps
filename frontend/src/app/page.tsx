@@ -41,8 +41,8 @@ export default function HomePage() {
                 Manage flight schedules and aircraft rotations, and see how a delay affects the rest of a simulated airline network.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/ops" className="site-cta site-cta-primary">Open operations console <span aria-hidden="true">→</span></Link>
-                <Link href="#demo" className="site-cta">View demo <span aria-hidden="true">↓</span></Link>
+                <Link href="/demo" className="site-cta site-cta-primary">Try Demo <span aria-hidden="true">→</span></Link>
+                <Link href="/ops" className="site-cta">Open operations console <span aria-hidden="true">→</span></Link>
               </div>
             </div>
           </div>
@@ -69,6 +69,7 @@ export default function HomePage() {
               <p className="mt-4 max-w-md leading-7 text-muted">
                 A 45-minute weather delay out of Minneapolis leaves the same aircraft 30 minutes behind on its next departure from Chicago.
               </p>
+              <Link href="/demo" className="site-cta mt-5">Try Demo <span aria-hidden="true">→</span></Link>
             </div>
             <div className="ops-panel min-w-0">
               <h3 id="demo-board" className="border-b border-line px-4 py-4 font-semibold sm:px-5">Aircraft rotation preview</h3>

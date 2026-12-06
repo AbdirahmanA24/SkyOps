@@ -5,22 +5,24 @@ import { usePathname } from "next/navigation";
 import { BrandLink } from "@/components/brand-link";
 
 const navigation = [
-  { href: "/ops", label: "Overview", mark: "▦" },
-  { href: "/ops/flights", label: "Flights", mark: "↗" },
-  { href: "/ops/aircraft", label: "Aircraft", mark: "⌖" },
-  { href: "/ops/disruptions", label: "Disruptions", mark: "◇" },
+  { path: "", label: "Overview", mark: "▦" },
+  { path: "/flights", label: "Flights", mark: "↗" },
+  { path: "/aircraft", label: "Aircraft", mark: "⌖" },
+  { path: "/disruptions", label: "Disruptions", mark: "◇" },
 ];
 
-export function Sidebar() {
+export function Sidebar({ demo = false }: { demo?: boolean }) {
   const pathname = usePathname();
+  const base = demo ? "/demo" : "/ops";
 
   return (
     <aside className="ops-sidebar sticky top-0 z-10 border-b px-4 md:flex md:h-dvh md:flex-col md:border-r md:border-b-0">
       <BrandLink className="h-15 md:h-22" />
       <p className="console-label mb-2 hidden px-2 md:block">Operations</p>
       <nav aria-label="Operations" className="grid grid-cols-4 gap-1 pb-3 md:grid-cols-1 md:gap-1.5">
-        {navigation.map(({ href, label, mark }) => {
-          const active = href === "/ops" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+        {navigation.map(({ path, label, mark }) => {
+          const href = base + path;
+          const active = pathname === href || Boolean(path && pathname.startsWith(href + "/"));
 
           return (
             <Link

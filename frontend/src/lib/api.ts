@@ -25,6 +25,21 @@ export interface RotationConflicts {
   adjusted: ScheduleConflict[];
 }
 
+export interface OperationsData {
+  fleet: Aircraft[];
+  flights: ApiFlight[];
+  disruptions: Disruption[];
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 function apiOrigin() {
   const value = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (!value) throw new Error("The SkyOps API URL is missing. Set NEXT_PUBLIC_API_URL and rebuild the frontend.");
@@ -47,7 +62,7 @@ function apiOrigin() {
   return url.origin;
 }
 
-export async function apiRequest<T>(token: string, path: string, method = "GET", body?: unknown): Promise<T> {
+export async function apiRequest<T>(token: string | null, path: string, method = "GET", body?: unknown): Promise<T> {
   const url = apiOrigin() + path;
   const signal = AbortSignal.timeout(35_000);
   let response: Response;
@@ -55,7 +70,7 @@ export async function apiRequest<T>(token: string, path: string, method = "GET",
     response = await fetch(url, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -71,10 +86,11 @@ export async function apiRequest<T>(token: string, path: string, method = "GET",
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     const detail = payload?.detail;
-    throw new Error(
+    throw new ApiError(
       typeof detail === "string" ? detail
         : Array.isArray(detail) && typeof detail[0]?.msg === "string" ? detail[0].msg
           : `The API request failed (${response.status}).`,
+      response.status,
     );
   }
   return response.status === 204 ? undefined as T : await response.json() as T;
@@ -85,17 +101,33 @@ export function operationsApi(token: string) {
   const resource = (collection: string, id?: string) => id ? `/${collection}/${encodeURIComponent(id)}` : `/${collection}`;
 
   return {
-    flights: () => request<ApiFlight[]>("/flights"),
-    fleet: () => request<Aircraft[]>("/aircraft"),
-    disruptions: () => request<Disruption[]>("/disruptions"),
+    snapshot: async (): Promise<OperationsData> => {
+      const [fleet, flights, disruptions] = await Promise.all([
+        request<Aircraft[]>("/aircraft"), request<ApiFlight[]>("/flights"), request<Disruption[]>("/disruptions"),
+      ]);
+      return { fleet, flights, disruptions };
+    },
     conflicts: (id: string) => request<RotationConflicts>(resource("aircraft", id) + "/conflicts"),
     impact: (id: string) => request<string[]>(resource("disruptions", id) + "/impact"),
-    saveFlight: (fields: FlightFields, id?: string) => request<ApiFlight>(resource("flights", id), id ? "PUT" : "POST", fields),
-    deleteFlight: (id: string) => request<void>(resource("flights", id), "DELETE"),
     adjustFlight: (id: string, times?: ScheduleTimes) => request<ApiFlight | void>(resource("flights", id) + "/schedule-adjustment", times ? "PUT" : "DELETE", times),
-    saveAircraft: (fields: Aircraft, id?: string) => request<Aircraft>(resource("aircraft", id), id ? "PUT" : "POST", fields),
-    deleteAircraft: (id: string) => request<void>(resource("aircraft", id), "DELETE"),
     saveDisruption: (fields: DisruptionFields & { status?: Disruption["status"] }, id?: string) =>
       request<Disruption>(resource("disruptions", id), id ? "PUT" : "POST", fields),
+    inventory: {
+      saveFlight: (fields: FlightFields, id?: string) => request<ApiFlight>(resource("flights", id), id ? "PUT" : "POST", fields),
+      deleteFlight: (id: string) => request<void>(resource("flights", id), "DELETE"),
+      saveAircraft: (fields: Aircraft, id?: string) => request<Aircraft>(resource("aircraft", id), id ? "PUT" : "POST", fields),
+      deleteAircraft: (id: string) => request<void>(resource("aircraft", id), "DELETE"),
+    },
   };
+}
+
+type OperatorApi = ReturnType<typeof operationsApi>;
+
+export interface OperationsApi {
+  snapshot: OperatorApi["snapshot"];
+  conflicts: OperatorApi["conflicts"];
+  impact: OperatorApi["impact"];
+  adjustFlight: (...args: Parameters<OperatorApi["adjustFlight"]>) => Promise<unknown>;
+  saveDisruption: (...args: Parameters<OperatorApi["saveDisruption"]>) => Promise<unknown>;
+  inventory?: OperatorApi["inventory"];
 }
