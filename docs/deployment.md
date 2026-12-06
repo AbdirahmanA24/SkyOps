@@ -19,7 +19,7 @@ Use the existing `skyops-api` Vercel project, backend root directory `backend`, 
 | `SUPABASE_DB_CA_PEM` | Complete project CA certificate, including PEM markers |
 | `SUPABASE_URL` | HTTPS Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key for that project |
-| `FRONTEND_ORIGIN` | Exact HTTPS frontend origin from the Vercel project. If `https://sky-ops.vercel.app` is the release domain, use that value without a path. |
+| `FRONTEND_ORIGIN` | `https://sky-ops-six.vercel.app`, without a trailing slash |
 | `DEMO_SIGNING_KEY` | A separate backend-only key generated with `secrets.token_urlsafe(32)` |
 
 Before enabling demo traffic, configure the API project's firewall. Match **Request Path** starting with `/demo/`, choose a fixed 60-second window, allow 60 requests per IP, and return 429 when exceeded. Hobby offers one rate-limiting rule per project. Use an equivalent existing rule if one is already configured. The client debounces slider changes and spaces requests per tab. Requests from multiple tabs and guest sessions can still share a firewall budget. [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)

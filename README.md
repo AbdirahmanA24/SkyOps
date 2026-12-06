@@ -4,7 +4,7 @@ SkyOps is an airline operations and disruption simulator. A late departure can a
 
 All routes, aircraft, schedules, delays, and screenshots use simulated aviation data. The application has no live airline feed and does not make operational decisions.
 
-[Live SkyOps site](https://sky-ops.vercel.app/) · [API health](https://skyops-api.vercel.app/health) · [V1 deployment and verification](docs/deployment.md)
+[Live SkyOps site](https://sky-ops-six.vercel.app/) · [API health](https://skyops-api.vercel.app/health) · [V1 deployment and verification](docs/deployment.md)
 
 The screenshots below show the V1 release running locally. The public site may show an earlier deployment until V1 is published.
 
