@@ -6,11 +6,11 @@ import pytest
 from app.main import app
 
 
-def request(method: str, path: str, headers: dict[str, str] | None = None):
+def request(method: str, path: str, headers: dict[str, str] | None = None, json=None):
     async def send():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.request(method, path, headers=headers)
+            return await client.request(method, path, headers=headers, json=json)
 
     return asyncio.run(send())
 
