@@ -2,10 +2,23 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from app.disruption_engine import propagate
-from app.schemas.operations import ApiSchema, FlightResponse, UtcDateTime
+from app.schemas.operations import (
+    AircraftResponse,
+    ApiSchema,
+    FlightResponse,
+    UtcDateTime,
+)
 
 MAX_PREVIEW_DELAY = 120
-TURNAROUND_MINUTES = 45
+PREVIEW_DAY = datetime(2026, 1, 1, tzinfo=UTC)
+PREVIEW_AIRCRAFT = AircraftResponse(
+    id="PREVIEW-1",
+    registration="N152SX",
+    model="Boeing 737-800",
+    location="MSP",
+    status="Scheduled",
+    turnaround_minutes=45,
+)
 
 ROTATION = (
     ("SK 152", "MSP", "ORD", 8 * 60, 9 * 60 + 25),
@@ -14,6 +27,7 @@ ROTATION = (
     ("SK 341", "MSP", "DEN", 15 * 60 + 50, 18 * 60),
     ("SK 506", "DEN", "SLC", 19 * 60 + 5, 20 * 60 + 30),
 )
+PREVIEW_FLIGHT_IDS = tuple(f"preview-{index}" for index in range(len(ROTATION)))
 
 
 class PreviewLeg(FlightResponse):
@@ -39,28 +53,32 @@ def minutes_between(later: datetime, earlier: datetime) -> int:
     return (later - earlier) // timedelta(minutes=1)
 
 
-def preview_rotation(delay: int) -> RotationPreview:
-    day = datetime(2026, 1, 1, tzinfo=UTC)
-    flights = [
+def preview_flights() -> list[FlightResponse]:
+    return [
         FlightResponse(
-            id=f"preview-{index}",
+            id=flight_id,
             number=number,
             origin=origin,
             destination=destination,
-            aircraft_id="PREVIEW-1",
+            aircraft_id=PREVIEW_AIRCRAFT.id,
             status="Scheduled",
-            departure_utc=day + timedelta(minutes=departure),
-            arrival_utc=day + timedelta(minutes=arrival),
+            departure_utc=PREVIEW_DAY + timedelta(minutes=departure),
+            arrival_utc=PREVIEW_DAY + timedelta(minutes=arrival),
             manual_departure_utc=None,
             manual_arrival_utc=None,
             adjusted_departure_utc=None,
             adjusted_arrival_utc=None,
         )
-        for index, (number, origin, destination, departure, arrival) in enumerate(
-            ROTATION
+        for flight_id, (number, origin, destination, departure, arrival) in zip(
+            PREVIEW_FLIGHT_IDS, ROTATION, strict=True
         )
     ]
-    projected = propagate(flights, {flights[0].id: delay}, TURNAROUND_MINUTES)
+
+
+def preview_rotation(delay: int) -> RotationPreview:
+    flights = preview_flights()
+    turnaround = PREVIEW_AIRCRAFT.turnaround_minutes
+    projected = propagate(flights, {flights[0].id: delay}, turnaround)
     legs = []
     for index, timing in enumerate(projected):
         flight = timing.flight
@@ -73,8 +91,8 @@ def preview_rotation(delay: int) -> RotationPreview:
             impact = "downstream" if previous else "direct"
         if previous is not None:
             ground = minutes_between(flight.departure_utc, previous.flight.arrival_utc)
-            buffer = ground - TURNAROUND_MINUTES
-            ready = previous.arrival + timedelta(minutes=TURNAROUND_MINUTES)
+            buffer = ground - turnaround
+            ready = previous.arrival + timedelta(minutes=turnaround)
             incoming = minutes_between(previous.arrival, previous.flight.arrival_utc)
             absorbed = incoming - departure_delay
             if incoming > 0 and departure_delay == 0:
@@ -97,7 +115,7 @@ def preview_rotation(delay: int) -> RotationPreview:
 
     return RotationPreview(
         initial_delay_minutes=legs[0].departure_delay_minutes,
-        turnaround_minutes=TURNAROUND_MINUTES,
+        turnaround_minutes=turnaround,
         downstream_flights_affected=sum(leg.impact == "downstream" for leg in legs),
         cumulative_departure_delay_minutes=sum(
             leg.departure_delay_minutes for leg in legs

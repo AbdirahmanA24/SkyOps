@@ -263,3 +263,141 @@ def test_preview_does_not_change_active_guest_session(monkeypatch):
     assert resume(session) == session
     monkeypatch.delenv("DEMO_SIGNING_KEY")
     assert request("GET", "/demo/preview").status_code == 503
+
+
+@pytest.mark.parametrize("selected_delay", [0, 10, 15, 16, 60, 95, 120])
+def test_launch_preview_rotation_preserves_the_engine_result(selected_delay):
+    preview = request("GET", f"/demo/preview?delay={selected_delay}").json()
+    response = request("POST", f"/demo/session?delay={selected_delay}")
+    assert response.status_code == 201
+    session = response.json()
+    assert session["previewDelay"] == selected_delay
+    assert len(session["fleet"]) == 1
+    assert len(session["flights"]) == 5
+
+    # Scheduled ground gaps are 60, 70, 80 and 65 min. After the 45-min
+    # minimum, their cumulative absorption is 15, 40, 75 and 95 min.
+    expected = [max(0, selected_delay - slack) for slack in (0, 15, 40, 75, 95)]
+    actual = []
+    for guest_leg, preview_leg, expected_delay in zip(
+        session["flights"], preview["flights"], expected, strict=True
+    ):
+        fields = (
+            "id",
+            "number",
+            "aircraftId",
+            "origin",
+            "destination",
+            "departureUtc",
+            "arrivalUtc",
+            "adjustedDepartureUtc",
+            "adjustedArrivalUtc",
+        )
+        assert {field: guest_leg[field] for field in fields} == {
+            field: preview_leg[field] for field in fields
+        }
+        departure = datetime.fromisoformat(guest_leg["adjustedDepartureUtc"])
+        arrival = datetime.fromisoformat(guest_leg["adjustedArrivalUtc"])
+        actual.append(
+            (departure - datetime.fromisoformat(guest_leg["departureUtc"]))
+            // timedelta(minutes=1)
+        )
+        assert arrival - datetime.fromisoformat(guest_leg["arrivalUtc"]) == timedelta(
+            minutes=expected_delay
+        )
+    assert actual == expected
+    assert len(session["disruptions"]) == int(selected_delay > 0)
+    if selected_delay:
+        report = session["disruptions"][0]
+        assert report["flightId"] == "preview-0"
+        assert report["delayMinutes"] == selected_delay
+        assert session["impacts"][report["id"]] == [
+            f"preview-{index}"
+            for index, delay in enumerate(expected)
+            if index and delay
+        ]
+    assert session["conflicts"]["PREVIEW-1"] == {"planned": [], "adjusted": []}
+    assert resume(session) == session
+
+
+def test_multiple_reports_propagate_and_resolve_independently():
+    initial = start()
+    source_id = initial["disruptions"][0]["id"]
+    second = save_report(initial, "guest-419", 60)
+    second_id = second["disruptions"][0]["id"]
+    combined = save_report(second, "guest-207", 50)
+    cross_id = combined["disruptions"][0]["id"]
+
+    # ORD rotation: max(17:20+60, 17:00+45)=18:20, then 20:55+45=21:40.
+    # DFW rotation: 18:05+40=18:45, then 20:40+40=21:20.
+    expected = {
+        "guest-418": ("14:45", "17:00"),
+        "guest-419": ("18:20", "20:55"),
+        "guest-420": ("21:40", "23:10"),
+        "guest-207": ("16:05", "18:05"),
+        "guest-208": ("18:45", "20:40"),
+        "guest-209": ("21:20", "23:35"),
+    }
+    for flight_id, (departure, arrival) in expected.items():
+        leg = flight(combined, flight_id)
+        assert (
+            leg["adjustedDepartureUtc"][11:16],
+            leg["adjustedArrivalUtc"][11:16],
+        ) == (departure, arrival)
+    assert combined["impacts"][source_id] == []
+    assert combined["impacts"][second_id] == ["guest-420"]
+    assert combined["impacts"][cross_id] == ["guest-208", "guest-209"]
+    assert flight(second, "guest-209")["adjustedDepartureUtc"][11:16] == "20:50"
+
+    first_resolved = save_report(
+        combined, "guest-418", 45, report_id=source_id, status="Resolved"
+    )
+    assert delay(first_resolved, "guest-418") == timedelta()
+    for flight_id in expected.keys() - {"guest-418"}:
+        assert flight(first_resolved, flight_id) == flight(combined, flight_id)
+
+    second_resolved = save_report(
+        first_resolved, "guest-419", 60, report_id=second_id, status="Resolved"
+    )
+    for flight_id in ("guest-418", "guest-419", "guest-420"):
+        assert delay(second_resolved, flight_id) == timedelta()
+    assert flight(second_resolved, "guest-209") == flight(combined, "guest-209")
+
+
+def test_preview_manual_edit_resolution_reset_and_isolation():
+    original = request("POST", "/demo/session?delay=60").json()
+    ordinary = start()
+    report = original["disruptions"][0]
+    # SK 341 keeps 15:50 departure but arrives 10 min later, leaving
+    # 55 min before SK 506. The 45-min minimum still fits.
+    modified = action(
+        original,
+        {
+            "action": "adjustSchedule",
+            "flightId": "preview-3",
+            "times": {
+                "departureUtc": "2026-01-01T15:50:00Z",
+                "arrivalUtc": "2026-01-01T18:10:00Z",
+            },
+        },
+    )
+    assert flight(modified, "preview-3")["adjustedArrivalUtc"] == "2026-01-01T18:10:00Z"
+    assert flight(modified, "preview-3")["arrivalUtc"] == "2026-01-01T18:00:00Z"
+    assert (
+        flight(modified, "preview-4")["adjustedDepartureUtc"] == "2026-01-01T19:05:00Z"
+    )
+    assert resume(modified) == modified
+    assert resume(original) == original
+    assert resume(ordinary) == ordinary
+    save_report(modified, "guest-418", expected=404)
+
+    resolved = save_report(
+        modified, "preview-0", 60, report_id=report["id"], status="Resolved"
+    )
+    assert all(delay(resolved, f"preview-{index}") == timedelta() for index in range(5))
+    assert flight(resolved, "preview-3")["adjustedArrivalUtc"] == "2026-01-01T18:10:00Z"
+    reset = request("POST", f"/demo/session?delay={resolved['previewDelay']}").json()
+    assert reset["token"] != original["token"]
+    assert reset["flights"] == original["flights"]
+    assert reset["disruptions"][0]["status"] == "Active"
+    assert request("POST", "/demo/session?delay=121").status_code == 422

@@ -29,6 +29,7 @@ DemoBearer = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 class DemoSession(DemoSnapshot):
     token: str
     expires_at: int
+    preview_delay: int | None
 
 
 def signing_key() -> bytes:
@@ -70,14 +71,20 @@ def session_response(state: DemoState, key: bytes, response: Response) -> DemoSe
     token = signed + "." + hmac.digest(key, signed.encode("ascii"), "sha256").hex()
     response.headers["Cache-Control"] = "no-store"
     return DemoSession(
-        **snapshot(state).model_dump(), token=token, expires_at=state.expires_at
+        **snapshot(state).model_dump(),
+        token=token,
+        expires_at=state.expires_at,
+        preview_delay=state.preview_delay,
     )
 
 
 @router.post("/session", status_code=201)
-def start_demo(response: Response) -> DemoSession:
+def start_demo(
+    response: Response,
+    delay: Annotated[int | None, Query(ge=0, le=MAX_PREVIEW_DELAY)] = None,
+) -> DemoSession:
     key = signing_key()
-    return session_response(new_state(datetime.now(UTC)), key, response)
+    return session_response(new_state(datetime.now(UTC), delay), key, response)
 
 
 @router.get("/session")

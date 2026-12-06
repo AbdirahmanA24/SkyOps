@@ -11,6 +11,13 @@ from app.disruption_engine import (
     planned_timing,
     propagate,
 )
+from app.rotation_preview import (
+    MAX_PREVIEW_DELAY,
+    PREVIEW_AIRCRAFT,
+    PREVIEW_DAY,
+    PREVIEW_FLIGHT_IDS,
+    preview_flights,
+)
 from app.schemas.operations import (
     AircraftResponse,
     ApiSchema,
@@ -65,6 +72,7 @@ FLEET = (
 class DemoState(ApiSchema):
     id: UUID
     expires_at: int
+    preview_delay: Annotated[int, Field(ge=0, le=MAX_PREVIEW_DELAY)] | None = None
     adjustments: dict[str, ScheduleTimes] = Field(
         default_factory=dict, max_length=len(LEGS)
     )
@@ -94,24 +102,31 @@ class SaveDisruption(ApiSchema):
 DemoAction = Annotated[AdjustSchedule | SaveDisruption, Field(discriminator="action")]
 
 
-def new_state(now: datetime) -> DemoState:
+def new_state(now: datetime, preview_delay: int | None = None) -> DemoState:
+    initial_delay = 45 if preview_delay is None else preview_delay
+    affected_flight = "guest-418" if preview_delay is None else PREVIEW_FLIGHT_IDS[0]
     return DemoState(
         id=uuid4(),
         expires_at=int(now.timestamp()) + SESSION_SECONDS,
+        preview_delay=preview_delay,
         reports=[
             DisruptionResponse(
                 id=str(uuid4()),
-                flight_id="guest-418",
+                flight_id=affected_flight,
                 cause="Weather",
-                delay_minutes=45,
+                delay_minutes=initial_delay,
                 reported_utc=now,
                 status="Active",
             )
-        ],
+        ]
+        if initial_delay
+        else [],
     )
 
 
 def schedule_day(state: DemoState) -> datetime:
+    if state.preview_delay is not None:
+        return PREVIEW_DAY
     return datetime.fromtimestamp(state.expires_at - SESSION_SECONDS, UTC).replace(
         hour=0,
         minute=0,
@@ -121,8 +136,9 @@ def schedule_day(state: DemoState) -> datetime:
 
 
 def apply_action(state: DemoState, command: DemoAction, now: datetime) -> None:
+    flight_ids = FLIGHT_IDS if state.preview_delay is None else PREVIEW_FLIGHT_IDS
     if isinstance(command, AdjustSchedule):
-        if command.flight_id not in FLIGHT_IDS:
+        if command.flight_id not in flight_ids:
             raise HTTPException(404, "Demo flight not found.")
         if command.times is None:
             state.adjustments.pop(command.flight_id, None)
@@ -141,7 +157,7 @@ def apply_action(state: DemoState, command: DemoAction, now: datetime) -> None:
         return
 
     fields = command.fields
-    if fields.flight_id not in FLIGHT_IDS:
+    if fields.flight_id not in flight_ids:
         raise HTTPException(404, "Demo flight not found.")
     if fields.delay_minutes > MAX_DELAY_MINUTES:
         raise HTTPException(
@@ -183,32 +199,39 @@ def apply_action(state: DemoState, command: DemoAction, now: datetime) -> None:
         state.reports.insert(0, report)
 
 
-def snapshot(state: DemoState) -> DemoSnapshot:
-    day = schedule_day(state)
-    flights = []
-    for number, origin, destination, aircraft_id, departure, arrival in LEGS:
-        flight_id = f"guest-{number}"
-        manual = state.adjustments.get(flight_id)
-        flights.append(
-            FlightResponse(
-                id=flight_id,
-                number=f"SK {number}",
-                origin=origin,
-                destination=destination,
-                aircraft_id=aircraft_id,
-                status="Scheduled",
-                departure_utc=day + timedelta(minutes=departure),
-                arrival_utc=day + timedelta(minutes=arrival),
-                manual_departure_utc=manual.departure_utc if manual else None,
-                manual_arrival_utc=manual.arrival_utc if manual else None,
-                adjusted_departure_utc=None,
-                adjusted_arrival_utc=None,
-            )
+def guest_flights(day: datetime) -> list[FlightResponse]:
+    return [
+        FlightResponse(
+            id=f"guest-{number}",
+            number=f"SK {number}",
+            origin=origin,
+            destination=destination,
+            aircraft_id=aircraft_id,
+            status="Scheduled",
+            departure_utc=day + timedelta(minutes=departure),
+            arrival_utc=day + timedelta(minutes=arrival),
+            manual_departure_utc=None,
+            manual_arrival_utc=None,
+            adjusted_departure_utc=None,
+            adjusted_arrival_utc=None,
         )
+        for number, origin, destination, aircraft_id, departure, arrival in LEGS
+    ]
 
+
+def snapshot(state: DemoState) -> DemoSnapshot:
+    if state.preview_delay is None:
+        fleet, flights = FLEET, guest_flights(schedule_day(state))
+    else:
+        fleet, flights = (PREVIEW_AIRCRAFT,), preview_flights()
+    for flight in flights:
+        manual = state.adjustments.get(flight.id)
+        if manual is not None:
+            flight.manual_departure_utc = manual.departure_utc
+            flight.manual_arrival_utc = manual.arrival_utc
     impacts = {}
     conflicts = {}
-    for aircraft in FLEET:
+    for aircraft in fleet:
         rotation = [flight for flight in flights if flight.aircraft_id == aircraft.id]
         flight_ids = {flight.id for flight in rotation}
         active = [
@@ -239,7 +262,7 @@ def snapshot(state: DemoState) -> DemoSnapshot:
             ],
         )
     return DemoSnapshot(
-        fleet=FLEET,
+        fleet=fleet,
         flights=flights,
         disruptions=state.reports,
         impacts=impacts,
