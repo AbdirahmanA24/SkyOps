@@ -1,8 +1,34 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandLink } from "@/components/brand-link";
 import { DelayTimeline } from "@/components/delay-timeline";
 import "./landing.css";
+
+const siteUrl = "https://sky-ops-six.vercel.app/";
+const title = "SkyOps | Aviation Operations Platform";
+const description = "Simulate airline operations and see how flight disruptions affect aircraft rotations, departure schedules, and recovery.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  alternates: { canonical: siteUrl },
+  openGraph: {
+    type: "website",
+    siteName: "SkyOps",
+    url: siteUrl,
+    title,
+    description,
+    images: [{
+      url: "/images/skyops-social.jpg",
+      width: 1200,
+      height: 630,
+      type: "image/jpeg",
+      alt: "A passenger jet flying above snowy mountains.",
+    }],
+  },
+};
 
 const capabilities = [
   { label: "Flight schedule", description: "Compare planned and projected times. Make a manual adjustment and see the rotation update.", symbol: "↗" },
