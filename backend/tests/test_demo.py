@@ -186,3 +186,80 @@ def test_guest_demo_resource_limits(monkeypatch):
     assert len(resume(session)["disruptions"]) == MAX_REPORTS
     monkeypatch.delenv("DEMO_SIGNING_KEY")
     assert request("POST", "/demo/session").status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("delay_minutes", "expected_delays", "absorbed", "recovery"),
+    [
+        (0, [0, 0, 0, 0, 0], 0, None),
+        (15, [15, 0, 0, 0, 0], 15, "SK 418"),
+        (60, [60, 45, 20, 0, 0], 60, "SK 341"),
+        (95, [95, 80, 55, 20, 0], 95, "SK 506"),
+        (120, [120, 105, 80, 45, 25], 95, None),
+    ],
+)
+def test_preview_rotation(delay_minutes, expected_delays, absorbed, recovery):
+    response = request("GET", f"/demo/preview?delay={delay_minutes}")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    result = response.json()
+    assert result["initialDelayMinutes"] == delay_minutes
+    assert result["turnaroundMinutes"] == 45
+    assert result["downstreamFlightsAffected"] == sum(
+        delay > 0 for delay in expected_delays[1:]
+    )
+    assert result["absorbedDelayMinutes"] == absorbed
+    assert result["cumulativeDepartureDelayMinutes"] == sum(expected_delays)
+    assert result["recoveryFlight"] == recovery
+    assert "token" not in result
+    assert "expiresAt" not in result
+    assert [
+        flight["departureDelayMinutes"] for flight in result["flights"]
+    ] == expected_delays
+
+    for index, leg in enumerate(result["flights"]):
+        assert datetime.fromisoformat(
+            leg["adjustedDepartureUtc"]
+        ) - datetime.fromisoformat(leg["departureUtc"]) == timedelta(
+            minutes=expected_delays[index]
+        )
+        assert datetime.fromisoformat(
+            leg["adjustedArrivalUtc"]
+        ) - datetime.fromisoformat(leg["arrivalUtc"]) == timedelta(
+            minutes=expected_delays[index]
+        )
+        if not index:
+            assert leg["impact"] == ("direct" if delay_minutes else "on-schedule")
+            continue
+        previous = result["flights"][index - 1]
+        assert previous["destination"] == leg["origin"]
+        assert leg["scheduledGroundMinutes"] == 45 + leg["bufferMinutes"]
+        assert (
+            leg["absorbedMinutes"]
+            == expected_delays[index - 1] - expected_delays[index]
+        )
+        assert datetime.fromisoformat(
+            leg["projectedReadyUtc"]
+        ) == datetime.fromisoformat(previous["adjustedArrivalUtc"]) + timedelta(
+            minutes=45
+        )
+        assert leg["impact"] == (
+            "recovered"
+            if leg["number"] == recovery
+            else "downstream"
+            if expected_delays[index]
+            else "on-schedule"
+        )
+
+
+def test_preview_does_not_change_active_guest_session(monkeypatch):
+    session = save_report(start(), "guest-207", 30)
+    for requested_delay in ("-1", "121", "1.5", "unknown"):
+        assert (
+            request("GET", f"/demo/preview?delay={requested_delay}").status_code == 422
+        )
+
+    assert request("GET", "/demo/preview?delay=120").status_code == 200
+    assert resume(session) == session
+    monkeypatch.delenv("DEMO_SIGNING_KEY")
+    assert request("GET", "/demo/preview").status_code == 503

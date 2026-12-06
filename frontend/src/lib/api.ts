@@ -62,9 +62,10 @@ function apiOrigin() {
   return url.origin;
 }
 
-export async function apiRequest<T>(token: string | null, path: string, method = "GET", body?: unknown): Promise<T> {
+export async function apiRequest<T>(token: string | null, path: string, method = "GET", body?: unknown, cancellation?: AbortSignal): Promise<T> {
   const url = apiOrigin() + path;
-  const signal = AbortSignal.timeout(35_000);
+  const timeout = AbortSignal.timeout(35_000);
+  const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout;
   let response: Response;
   try {
     response = await fetch(url, {
@@ -79,7 +80,8 @@ export async function apiRequest<T>(token: string | null, path: string, method =
       signal,
     });
   } catch {
-    const reason = signal.aborted ? "The SkyOps API timed out." : "Could not reach the SkyOps API.";
+    if (cancellation?.aborted) throw cancellation.reason;
+    const reason = timeout.aborted ? "The SkyOps API timed out." : "Could not reach the SkyOps API.";
     const nextStep = method === "GET" ? " Try again shortly." : " Refresh and check whether the change was saved before retrying.";
     throw new Error(reason + nextStep);
   }

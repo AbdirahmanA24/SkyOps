@@ -1,18 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BrandLink } from "@/components/brand-link";
-import { RouteCode } from "@/components/route-code";
+import { DelayTimeline } from "@/components/delay-timeline";
 import { SiteHeader } from "@/components/site-header";
 
 const capabilities = [
   { title: "Flight schedules", description: "Compare scheduled and adjusted times across the network and make manual schedule changes.", symbol: "↗" },
   { title: "Aircraft rotations", description: "Follow flights assigned to each aircraft and spot conflicts between legs.", symbol: "⇄" },
   { title: "Disruption management", description: "Report an event, identify downstream delays, and see how resolution changes the schedule.", symbol: "◇" },
-];
-
-const demoFlights = [
-  { number: "SK 152", origin: "MSP", destination: "ORD", scheduled: "14:10", adjusted: "14:55", impact: "+45 min · Direct" },
-  { number: "SK 418", origin: "ORD", destination: "LGA", scheduled: "16:35", adjusted: "17:05", impact: "+30 min · Downstream" },
 ];
 
 export default function HomePage() {
@@ -62,43 +57,18 @@ export default function HomePage() {
         </section>
 
         <section id="demo" aria-labelledby="demo-title" className="site-demo border-y border-line">
-          <div className="site-width grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
-            <div>
-              <p className="site-kicker">Simulated scenario</p>
-              <h2 id="demo-title" className="site-section-title mt-3">See how a delay travels.</h2>
-              <p className="mt-4 max-w-md leading-7 text-muted">
-                A 45-minute weather delay out of Minneapolis leaves the same aircraft 30 minutes behind on its next departure from Chicago.
-              </p>
-              <Link href="/demo" className="site-cta mt-5">Try Demo <span aria-hidden="true">→</span></Link>
-            </div>
-            <div className="ops-panel min-w-0">
-              <h3 id="demo-board" className="border-b border-line px-4 py-4 font-semibold sm:px-5">Aircraft rotation preview</h3>
-              <div className="ops-scroll" role="region" aria-labelledby="demo-board" tabIndex={0}>
-                <table className="ops-table min-w-[26rem]" aria-labelledby="demo-board">
-                  <thead>
-                    <tr>
-                      {["Flight / route", "Scheduled", "Adjusted", "Impact"].map((label) => (
-                        <th key={label} scope="col" className="px-3 py-3 font-medium first:pl-4 sm:first:pl-5">{label}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {demoFlights.map((flight) => (
-                      <tr key={flight.number}>
-                        <th scope="row" className="px-3 py-3 pl-4 text-left sm:pl-5">
-                          <span className="block font-mono text-sm">{flight.number}</span>
-                          <RouteCode origin={flight.origin} destination={flight.destination} />
-                        </th>
-                        <td className="px-3 font-mono text-muted">{flight.scheduled}</td>
-                        <td className="px-3 font-mono text-delay">{flight.adjusted}</td>
-                        <td className="px-3 text-xs text-delay">{flight.impact}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <div className="site-width py-14 sm:py-20">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 sm:mb-10">
+              <div className="max-w-3xl">
+                <p className="site-kicker">Delay engine preview</p>
+                <h2 id="demo-title" className="site-section-title mt-3">One disruption. An entire rotation of consequences.</h2>
+                <p className="mt-4 max-w-2xl leading-7 text-muted">
+                  Explore how SkyOps evaluates aircraft rotations, turnaround constraints, and scheduling buffers to project downstream operational impact.
+                </p>
               </div>
-              <p className="border-t border-line px-4 py-3 text-xs text-muted sm:px-5">Sample data · All times UTC</p>
+              <Link href="/demo" className="site-cta site-cta-primary">Launch Full Simulation <span aria-hidden="true">→</span></Link>
             </div>
+            <DelayTimeline />
           </div>
         </section>
       </main>

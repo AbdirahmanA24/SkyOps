@@ -108,6 +108,8 @@ Use two projects under the same personal Hobby account. Hobby is for personal, n
 
 ### Guest session isolation
 
+The homepage rotation preview uses `GET /demo/preview?delay=60` and the same Python engine as the console. It runs a fixed five-flight scenario without reading or creating a guest token, using browser storage, or accessing PostgreSQL. The existing backend demo key, CORS configuration, and `/demo/` firewall rule cover this route. Deploy the backend before the frontend and confirm that route returns five simulated flights. No new environment variables or migrations are needed.
+
 `POST /demo/session` creates a one-hour simulation or starts a fresh scenario when the guest resets. The browser keeps a signed snapshot of its edits in tab-scoped `sessionStorage`. `GET /demo/session` resumes it, and `POST /demo/actions` validates the signed token, applies one change, and returns a replacement snapshot. The API uses the same Python propagation and conflict functions as the operator console. Guest requests use no database session, guest account, or persistent server memory. Operator endpoints reject guest tokens and continue to require Supabase Auth and the operator grant.
 
 The simulation limits each snapshot to six flights, three aircraft, twelve reports, and delays of at most six hours. An action body is limited to 2 KiB and a token to 8 KiB. Responses are marked `no-store`. Reset and Exit remove the active snapshot from the browser workflow. A copied token can reopen its own earlier simulated state until its absolute expiration, and rotating the signing key invalidates all demo tokens for that environment. Any distributed abuse that reaches the edge can still consume Hobby quota.

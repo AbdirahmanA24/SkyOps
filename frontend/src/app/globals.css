@@ -473,3 +473,72 @@ body {
     max-width: 100%;
   }
 }
+
+.rotation-board {
+  background: linear-gradient(155deg, #222933, var(--color-panel) 42%);
+}
+
+.rotation-node {
+  position: relative;
+  isolation: isolate;
+}
+
+.rotation-node::before {
+  display: block;
+  width: .65rem;
+  height: .65rem;
+  margin: 0 auto .5rem;
+  border: 2px solid var(--color-steel);
+  border-radius: 50%;
+  background: var(--color-console);
+  box-shadow: 0 0 10px rgb(173 204 232 / .3);
+  content: "";
+}
+
+.rotation-node:not(:last-child)::after {
+  position: absolute;
+  z-index: -1;
+  inset: .28rem -50% auto 50%;
+  border-top: 1px solid #647789;
+  content: "";
+}
+
+.rotation-track {
+  position: relative;
+  height: 1.5rem;
+  border-inline: 1px solid var(--color-line);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--color-line) calc(25% - 1px) 25%);
+}
+
+.rotation-bar {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.rotation-bar-planned {
+  top: .2rem;
+  height: .3rem;
+  border: 1px solid var(--color-steel);
+}
+
+.rotation-ground,
+.rotation-buffer {
+  top: .3rem;
+  border-top: 2px solid var(--color-line);
+}
+
+.rotation-buffer {
+  border-top-style: dashed;
+  border-color: var(--color-steel);
+}
+
+.rotation-bar-projected {
+  top: .78rem;
+  height: .36rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rotation-bar-projected {
+    transition: left 300ms ease, width 300ms ease, background-color 300ms ease;
+  }
+}

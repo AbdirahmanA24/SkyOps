@@ -4,7 +4,7 @@ import os
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import TypeAdapter, ValidationError
 
@@ -17,6 +17,7 @@ from app.demo import (
     new_state,
     snapshot,
 )
+from app.rotation_preview import MAX_PREVIEW_DELAY, RotationPreview, preview_rotation
 
 router = APIRouter(prefix="/demo", tags=["Guest demo"])
 MAX_TOKEN_LENGTH = 8192
@@ -84,6 +85,16 @@ def resume_demo(response: Response, credentials: DemoBearer) -> DemoSession:
     key = signing_key()
     state = read_state(credentials, key, datetime.now(UTC))
     return session_response(state, key, response)
+
+
+@router.get("/preview")
+def read_preview(
+    response: Response,
+    delay: Annotated[int, Query(ge=0, le=MAX_PREVIEW_DELAY)] = 60,
+) -> RotationPreview:
+    signing_key()
+    response.headers["Cache-Control"] = "no-store"
+    return preview_rotation(delay)
 
 
 @router.post("/actions")

@@ -79,3 +79,16 @@ test("operator snapshots and inventory mutations retain their protected API rout
     ["/aircraft", "GET"], ["/flights", "GET"], ["/disruptions", "GET"], ["/flights/example-flight", "DELETE"],
   ]);
 });
+
+test("cancelling a preview request suppresses a stale result without affecting other requests", async (t) => {
+  configure(t, "https://skyops-api.example.test");
+  const controller = new AbortController();
+  const fetchMock = t.mock.method(globalThis, "fetch", async (_url, options) => {
+    if (options.signal.aborted) options.signal.throwIfAborted();
+    return Response.json({ initialDelayMinutes: 60 });
+  });
+  controller.abort();
+  await assert.rejects(apiRequest(null, "/demo/preview?delay=120", "GET", undefined, controller.signal), { name: "AbortError" });
+  assert.deepEqual(await apiRequest(null, "/demo/preview?delay=60"), { initialDelayMinutes: 60 });
+  assert.equal(fetchMock.mock.callCount(), 2);
+});
