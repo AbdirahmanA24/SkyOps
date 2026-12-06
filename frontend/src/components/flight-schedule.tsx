@@ -9,7 +9,7 @@ import { ScheduleAdjustment } from "@/components/schedule-adjustment";
 import { flightStatuses, selectFlights, type DepartureOrder, type Flight, type FlightFields, type FlightStatus } from "@/lib/flights";
 
 const controlClass = "w-full min-w-0 rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2 text-sm text-slate-100 scheme-dark";
-const columns = ["Flight", "Origin", "Destination", "Aircraft ID", "Departure (UTC)", "Arrival (UTC)", "Status", "Actions"];
+const columns = ["Flight", "Origin", "Destination", "Aircraft ID", "Projected departure (UTC)", "Projected arrival (UTC)", "Status", "Actions"];
 
 export function FlightSchedule() {
   const { fleet, flights, projectedFlights, disruptions, saveFlight, deleteFlight } = useOperations();
@@ -46,7 +46,7 @@ export function FlightSchedule() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="flight-schedule" className="font-semibold">Flight schedule</h2>
-        <button type="button" onClick={() => setEditor("new")} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400">
+        <button type="button" onClick={() => { setAdjustingId(null); setEditor("new"); }} className="rounded-md bg-blue-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-blue-400">
           Add flight
         </button>
       </div>
@@ -75,7 +75,10 @@ export function FlightSchedule() {
           </label>
         </div>
         {visibleFlights.length ? (
-          <div className="overflow-x-auto" role="region" aria-labelledby="flight-schedule" tabIndex={0}>
+          <div className="overflow-x-auto" role="region" aria-labelledby="flight-schedule" aria-describedby="flight-table-scroll" tabIndex={0}>
+            <p id="flight-table-scroll" className="sticky left-0 px-4 pb-3 text-xs text-slate-400 sm:px-5 xl:sr-only">
+              Scroll the table to see flight times and actions.
+            </p>
             <table className="w-full min-w-[50rem] text-left text-sm" aria-labelledby="flight-schedule">
               <thead className="border-y border-slate-800 bg-[#0d1727] text-xs text-slate-400">
                 <tr>
@@ -115,7 +118,7 @@ export function FlightSchedule() {
                         )}
                       </td>
                       <td className="whitespace-nowrap pr-4 pl-2">
-                        <button type="button" onClick={() => setEditor(scheduledFlight)} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
+                        <button type="button" onClick={() => { setAdjustingId(null); setEditor(scheduledFlight); }} aria-label={`Edit ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Edit</button>
                         <button type="button" onClick={() => { setEditor(null); setAdjustingId(flight.id); }} aria-label={`Adjust ${flight.number}`} className="mr-3 text-blue-300 hover:underline">Adjust</button>
                         <button type="button" onClick={() => handleDelete(flight)} aria-label={`Delete ${flight.number}`} className="text-rose-300 hover:underline">Delete</button>
                       </td>
