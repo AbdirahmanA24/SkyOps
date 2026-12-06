@@ -9,7 +9,7 @@
    where email = 'operator@example.com';
    ```
 
-3. Set the backend's `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` in its ignored `.env`. Set the frontend's `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and optional `NEXT_PUBLIC_API_URL` in its ignored `.env.local`. Both Supabase URLs must point to the same project. Use the publishable key for both applications.
+3. Set the backend's `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` in its ignored `.env`. Set the frontend's `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_API_URL` in its ignored `.env.local`. For local development use `http://127.0.0.1:8000` for the API URL. Both Supabase URLs must point to the same project. Use the publishable key for both applications.
 4. Keep the `skyops` schema out of the Supabase Data API's exposed schemas. FastAPI accesses it through PostgreSQL. The migration revokes direct grants from the API roles.
 
 From the backend directory, using PowerShell:

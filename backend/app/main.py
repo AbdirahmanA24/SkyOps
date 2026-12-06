@@ -9,7 +9,7 @@ from app.api.disruptions import router as disruptions_router
 from app.api.flights import router as flights_router
 from app.api.health import router as health_router
 from app.auth import require_operator
-from app.database import load_settings
+from app.database import is_production, load_settings
 
 
 def allowed_origins(environment: str, configured_origin: str) -> list[str]:
@@ -43,7 +43,7 @@ app = FastAPI(title="SkyOps API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(
-        os.environ.get("SKYOPS_ENV", "development"),
+        "production" if is_production() else "development",
         os.environ.get("FRONTEND_ORIGIN", ""),
     ),
     allow_methods=["GET", "POST", "PUT", "DELETE"],

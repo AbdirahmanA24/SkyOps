@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/main.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{.env*,**/.env*,*.env,*.env.example,.venv/**,tests/**,migrations/**,alembic.ini,seed.py,recalculate_schedule.py,requirements-dev.txt}"
+    }
+  }
+}

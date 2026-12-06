@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, text
+from sqlalchemy import DateTime, String, column, select, text, update, values
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.models import Aircraft, Disruption, Flight
 
@@ -90,9 +91,35 @@ def recalculate(db: Session, aircraft_ids: set[str]) -> None:
         if aircraft is None:
             continue
         flights, delays = load_rotation(db, aircraft_id)
-        for timing in propagate(flights, delays, aircraft.turnaround_minutes):
-            timing.flight.adjusted_departure_utc = timing.departure
-            timing.flight.adjusted_arrival_utc = timing.arrival
+        timings = [
+            timing
+            for timing in propagate(flights, delays, aircraft.turnaround_minutes)
+            if timing.departure != timing.flight.adjusted_departure_utc
+            or timing.arrival != timing.flight.adjusted_arrival_utc
+        ]
+        if not timings:
+            continue
+
+        # A single UPDATE avoids Psycopg's pipelined executemany on a transaction pooler.
+        changes = values(
+            column("flight_id", String),
+            column("departure", DateTime(timezone=True)),
+            column("arrival", DateTime(timezone=True)),
+            name="timing",
+        ).data([(item.flight.id, item.departure, item.arrival) for item in timings])
+        db.execute(
+            update(Flight.__table__)
+            .where(Flight.id == changes.c.flight_id)
+            .values(
+                adjusted_departure_utc=changes.c.departure,
+                adjusted_arrival_utc=changes.c.arrival,
+            )
+        )
+        for timing in timings:
+            set_committed_value(
+                timing.flight, "adjusted_departure_utc", timing.departure
+            )
+            set_committed_value(timing.flight, "adjusted_arrival_utc", timing.arrival)
 
 
 def load_rotation(db: Session, aircraft_id: str) -> tuple[list[Flight], dict[str, int]]:

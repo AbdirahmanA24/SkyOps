@@ -2,7 +2,7 @@ import os
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from test_health import request
@@ -221,7 +221,20 @@ def test_disruption_projection_and_manual_adjustments(connection):
     assert second["adjustedDepartureUtc"] == "2026-12-05T10:30:00Z"
 
     report = {"flightId": first["id"], "cause": "Weather", "delayMinutes": 30}
-    disruption = send("POST", "/disruptions", report, 201)
+    schedule_writes = []
+
+    def capture_updates(
+        _connection, _cursor, statement, _params, _context, executemany
+    ):
+        if statement.startswith("UPDATE skyops.flights SET adjusted_departure_utc"):
+            schedule_writes.append(executemany)
+
+    event.listen(connection, "before_cursor_execute", capture_updates)
+    try:
+        disruption = send("POST", "/disruptions", report, 201)
+    finally:
+        event.remove(connection, "before_cursor_execute", capture_updates)
+    assert schedule_writes == [False]
     disruption_path = f"/disruptions/{disruption['id']}"
     assert send("GET", disruption_path + "/impact") == [second["id"]]
     assert send("GET", second_path)["adjustedDepartureUtc"] == "2026-12-05T11:00:00Z"

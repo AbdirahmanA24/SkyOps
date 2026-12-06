@@ -9,7 +9,7 @@ SkyOps is an airline operations and flight disruption simulation platform design
 - Frontend: Next.js, React, TypeScript, Tailwind CSS
 - Backend: Python, FastAPI
 - Database: PostgreSQL, Supabase
-- Infrastructure: AWS, Docker, Vercel
+- Infrastructure: Vercel, Docker for local development
 - CI/CD: GitHub Actions
 
 ## Coding Standards
