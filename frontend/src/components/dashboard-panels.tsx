@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FlightStatusBadge } from "@/components/flight-status";
+import { RouteCode } from "@/components/route-code";
 import type { Disruption } from "@/lib/disruptions";
 import type { Flight } from "@/lib/flights";
 
@@ -19,9 +20,9 @@ export function SummaryMetrics({ metrics }: { metrics: Metric[] }) {
   return (
     <dl aria-label="Flight and fleet metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {metrics.map(({ label, value, tone = "neutral" }) => (
-        <div key={label} className="rounded-lg border border-slate-800 bg-[#101c2e] px-4 py-4 sm:px-5">
-          <dt className="text-sm font-medium text-slate-400">{label}</dt>
-          <dd className={`mt-2 text-3xl font-semibold tabular-nums ${metricColors[tone]}`}>{value}</dd>
+        <div key={label} data-tone={tone} className="ops-panel ops-metric px-4 py-4 sm:px-5">
+          <dt className="console-label max-sm:pr-4">{label}</dt>
+          <dd className={`mt-3 font-mono text-3xl leading-none font-semibold tracking-tight tabular-nums sm:text-4xl ${metricColors[tone]}`}>{value}</dd>
         </div>
       ))}
     </dl>
@@ -30,27 +31,26 @@ export function SummaryMetrics({ metrics }: { metrics: Metric[] }) {
 
 export function RecentFlights({ flights }: { flights: Flight[] }) {
   return (
-    <section aria-labelledby="recent-flights" className="min-w-0 rounded-lg border border-slate-800 bg-[#101c2e]">
+    <section aria-labelledby="recent-flights" className="ops-panel">
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 id="recent-flights" className="font-semibold">Recent flights</h2>
-        <Link href="/flights" className="text-sm font-medium text-blue-300 hover:underline">All flights <span aria-hidden="true">→</span></Link>
+        <Link href="/flights" className="ops-action">All flights <span aria-hidden="true">→</span></Link>
       </div>
-      <div className="overflow-x-auto" role="region" aria-labelledby="recent-flights" tabIndex={0}>
-        <table className="w-full min-w-[24rem] text-left text-sm" aria-labelledby="recent-flights">
-          <thead className="border-y border-slate-800 bg-[#0d1727] text-xs text-slate-400">
+      <div className="ops-scroll" role="region" aria-labelledby="recent-flights" tabIndex={0}>
+        <table className="ops-table min-w-[19rem]" aria-labelledby="recent-flights">
+          <thead>
             <tr>
-              {["Flight", "Origin", "Destination", "Departure (UTC)", "Status"].map((label) => (
+              {["Flight", "Route", "Dep. (UTC)", "Status"].map((label) => (
                 <th key={label} scope="col" className="px-2 py-3 font-medium first:pl-4 last:pr-4 sm:first:pl-5">{label}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody>
             {flights.map((flight) => (
               <tr key={flight.id} className="text-slate-300">
-                <th scope="row" className="whitespace-nowrap py-3.5 pr-2 pl-4 font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
-                <td className="px-2">{flight.origin}</td>
-                <td className="px-2">{flight.destination}</td>
-                <td className="px-2 tabular-nums">{flight.departureUtc.slice(11, 16)}</td>
+                <th scope="row" className="whitespace-nowrap py-3 pr-2 pl-4 font-mono font-semibold text-slate-100 sm:pl-5">{flight.number}</th>
+                <td className="px-2"><RouteCode origin={flight.origin} destination={flight.destination} /></td>
+                <td className="px-2 font-mono tabular-nums"><time dateTime={flight.departureUtc}>{flight.departureUtc.slice(11, 16)}</time></td>
                 <td className="pr-4 pl-2">
                   <FlightStatusBadge status={flight.status} />
                 </td>
@@ -59,40 +59,45 @@ export function RecentFlights({ flights }: { flights: Flight[] }) {
           </tbody>
         </table>
       </div>
-      {flights.length === 0 && <p className="px-4 py-5 text-sm text-slate-400 sm:px-5">No flights in the schedule.</p>}
+      {flights.length === 0 && <p className="ops-empty">No flights in the schedule.</p>}
     </section>
   );
 }
 
 export function ActiveDisruptions({ disruptions, flights }: { disruptions: Disruption[]; flights: Flight[] }) {
   return (
-    <section aria-labelledby="active-disruptions" className="rounded-lg border border-slate-800 bg-[#101c2e]">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-5">
+    <section aria-labelledby="active-disruptions" className="ops-panel">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
         <h2 id="active-disruptions" className="font-semibold">Active disruptions</h2>
-        <span className="rounded-md bg-amber-400/10 px-2 py-1 text-xs font-medium text-amber-300">{disruptions.length} active</span>
+        <span className="rounded border border-delay/25 bg-delay/10 px-2 py-1 font-mono text-xs text-delay">{disruptions.length} active</span>
       </div>
       {disruptions.length ? (
-        <ul className="divide-y divide-slate-800">
+        <ul className="divide-y divide-line">
           {disruptions.map(({ id, flightId, cause, delayMinutes }) => {
             const flight = flights.find((item) => item.id === flightId);
             if (!flight) return null;
 
             return (
-              <li key={id} className="px-4 py-4 sm:px-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-sm font-semibold">{cause}</h3>
-                  <span className="font-mono text-xs text-blue-300">{flight.origin}</span>
+              <li key={id} className="border-l-2 border-l-delay/70 px-4 py-3.5 sm:px-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">{cause}</h3>
+                    <p className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1">
+                      <span className="font-mono text-xs text-muted">{flight.number}</span>
+                      <RouteCode origin={flight.origin} destination={flight.destination} />
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-delay">+{delayMinutes} min</span>
                 </div>
-                <p className="mt-1.5 text-sm leading-6 text-slate-400">{flight.number} · {delayMinutes} min delay</p>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="px-4 py-4 text-sm text-slate-400 sm:px-5">There are no active disruptions.</p>
+        <p className="ops-empty">There are no active disruptions.</p>
       )}
-      <div className="border-t border-slate-800 px-4 py-3.5 sm:px-5">
-        <Link href="/disruptions" className="text-sm font-medium text-blue-300 hover:underline">All disruptions <span aria-hidden="true">→</span></Link>
+      <div className="border-t border-line px-4 py-3 sm:px-5">
+        <Link href="/disruptions" className="ops-action">All disruptions <span aria-hidden="true">→</span></Link>
       </div>
     </section>
   );

@@ -25,14 +25,23 @@ export function SignIn({ client }: { client: SupabaseClient }) {
     }
   }
 
-  const field = "mt-1 block w-full rounded-md border border-slate-700 bg-[#0d1727] px-3 py-2";
   return (
-    <form onSubmit={signIn} className="mx-auto mt-14 max-w-sm space-y-4 rounded-lg border border-slate-800 bg-[#101c2e] p-6">
-      <h1 className="text-xl font-semibold">Sign in to SkyOps</h1>
-      <label className="block text-sm">Email<input name="email" type="email" autoComplete="username" required className={field} /></label>
-      <label className="block text-sm">Password<input name="password" type="password" autoComplete="current-password" required className={field} /></label>
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-      <button disabled={pending} className="rounded-md bg-blue-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">{pending ? "Signing in…" : "Sign in"}</button>
-    </form>
+    <div className="ops-panel mx-auto mt-7 grid max-w-4xl overflow-hidden md:mt-[12vh] lg:grid-cols-[1.05fr_1fr]">
+      <div className="radar-field flex min-h-36 flex-col justify-end border-b border-line p-6 lg:min-h-92 lg:border-r lg:border-b-0 lg:p-8">
+        <span aria-hidden="true" className="radar-track" />
+        <p className="console-label relative mb-2 text-signal">SkyOps simulation</p>
+        <p className="relative max-w-64 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">Flight operations control</p>
+      </div>
+      <form onSubmit={signIn} className="flex flex-col gap-4 p-6 sm:p-8 lg:justify-center">
+        <div className="mb-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Sign in to SkyOps</h1>
+          <p className="mt-1 text-sm text-muted">Use your operator account.</p>
+        </div>
+        <label className="block text-sm text-slate-200">Email<input name="email" type="email" autoComplete="username" required className="ops-field mt-1.5" /></label>
+        <label className="block text-sm text-slate-200">Password<input name="password" type="password" autoComplete="current-password" required className="ops-field mt-1.5" /></label>
+        {error && <p role="alert" className="rounded border border-critical/25 bg-critical/10 p-3 text-sm text-critical">{error}</p>}
+        <button disabled={pending} className="ops-primary mt-1">{pending ? "Signing in…" : "Sign in"}</button>
+      </form>
+    </div>
   );
 }

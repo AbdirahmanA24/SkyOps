@@ -39,6 +39,15 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Unable to complete the request.";
 }
 
+function LoadingOperations({ message }: { message: string }) {
+  return (
+    <div role="status" className="ops-panel mt-5 flex items-center gap-3 p-5 text-sm text-muted">
+      <span aria-hidden="true" className="size-2.5 rotate-45 border border-signal bg-signal/20 motion-safe:animate-pulse" />
+      {message}
+    </div>
+  );
+}
+
 async function authenticatedApi() {
   const session = await client?.auth.getSession();
   const token = session?.data.session?.access_token;
@@ -72,15 +81,18 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
   }
 
   if (!client) return <p role="alert" className="py-6 text-rose-300">Configure the Supabase URL and publishable key to continue.</p>;
-  if (session === undefined) return <p role="status" className="py-6">Checking session…</p>;
+  if (session === undefined) return <LoadingOperations message="Checking session…" />;
   if (!session) return <SignIn client={client} />;
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-4 text-sm">
+      <div className="mb-3 flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-sm sm:gap-3">
+        <span className="console-label hidden sm:inline">Operations console</span>
         {error && <span role="alert" className="text-rose-300">{error}</span>}
-        <span className="break-all text-slate-400">{session.user.email}</span>
-        <button type="button" onClick={signOut} className="rounded-md border border-slate-700 px-3 py-1.5 hover:bg-slate-800">Sign out</button>
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          <span className="min-w-0 truncate text-xs text-muted" title={session.user.email}>{session.user.email}</span>
+          <button type="button" onClick={signOut} className="ops-button shrink-0">Sign out</button>
+        </div>
       </div>
       <OperationsSession key={session.user.id}>{children}</OperationsSession>
     </>
@@ -122,12 +134,12 @@ function OperationsSession({ children }: { children: ReactNode }) {
   }
 
   if (failure) return (
-    <div className="py-6">
+    <div className="ops-panel mt-5 p-5">
       <p role="alert" className="text-rose-300">{failure}</p>
-      <button type="button" onClick={() => { setFailure(""); setAttempt((value) => value + 1); }} className="mt-3 text-blue-300 hover:underline">Retry</button>
+      <button type="button" onClick={() => { setFailure(""); setAttempt((value) => value + 1); }} className="ops-button mt-3">Retry</button>
     </div>
   );
-  if (!data) return <p role="status" className="py-6">Loading operations…</p>;
+  if (!data) return <LoadingOperations message="Loading operations…" />;
 
   const projectedFlights = data.flights.map((flight): Flight => ({
     ...flight,
